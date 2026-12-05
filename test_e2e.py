@@ -1,0 +1,110 @@
+"""End-to-end check: generate both modes from a temp corpus and verify the output."""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CLI = os.path.join(HERE, "cli.py")
+
+CORPUS = """# Node.js Event Loop
+
+ELI5: Node.js uses one thread for JavaScript, but offloads I/O to the OS and event loop.
+
+Analogy: Like a restaurant with one waiter who calls kitchen staff when orders need cooking.
+
+Under the hood: The event loop suspends async functions, waits for I/O completion, then resumes them.
+
+Where it breaks: If you do synchronous blocking I/O, the whole server hangs until it finishes.
+
+Teach back: Node handles many requests because I/O is non-blocking and delegated.
+
+# Express Middleware
+
+ELI5: Middleware are functions that run between request and response.
+
+Analogy: Like security checkpoints at an airport.
+
+Under the hood: Each middleware receives req, res, next.
+
+Where it breaks: Forgetting next() hangs the request forever.
+
+Teach back: request -> middleware1 -> middleware2 -> ... -> response.
+
+Question 1: What does app.use(express.json()) do?
+A) Validates every body
+B) Converts the response to JSON
+C) Parses a JSON request body into req.body
+D) Enables CORS
+Answer: C
+
+Run npm install express to install the framework.
+Create a file called server.js with the app setup.
+Write a GET route that returns a JSON payload.
+Test the route with curl from another terminal.
+"""
+
+failures = []
+
+
+def check(name, ok):
+    print(f"  {'PASS' if ok else 'FAIL'}  {name}")
+    if not ok:
+        failures.append(name)
+
+
+def run(*args):
+    r = subprocess.run([sys.executable, CLI, *args], capture_output=True)
+    if r.returncode != 0:
+        print(r.stdout.decode("utf-8", "replace"))
+        print(r.stderr.decode("utf-8", "replace"))
+        raise SystemExit(f"cli failed: {args}")
+    return r.stdout.decode("utf-8", "replace")
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    src = os.path.join(tmp, "notes.md")
+    with open(src, "w", encoding="utf-8") as f:
+        f.write(CORPUS)
+
+    out_a = os.path.join(tmp, "a.html")
+    out_b = os.path.join(tmp, "b.html")
+
+    print("CLI")
+    check("--help exits 0", subprocess.run([sys.executable, CLI, "--help"], capture_output=True).returncode == 0)
+    check("missing file exits 1", subprocess.run([sys.executable, CLI, "nope.md"], capture_output=True).returncode == 1)
+    run(src, "--mode", "A", "--output", out_a)
+    check("mode A writes a file", os.path.exists(out_a))
+    run(src, "--mode", "B", "--output", out_b)
+    check("mode B writes a file", os.path.exists(out_b))
+    stdout = run(src, "--mode", "A")
+    check("mode A prints to stdout without --output", "<!DOCTYPE html>" in stdout)
+
+    html_a = open(out_a, encoding="utf-8").read()
+    html_b = open(out_b, encoding="utf-8").read()
+
+    print("\nmode A")
+    check("no <script> at all", "<script" not in html_a)
+    check("no external requests", not re.search(r'(href|src)=["\']https?://', html_a))
+    check("two concept cards", html_a.count('class="concept-card"') == 2)
+    check("ten definition terms", html_a.count("<dt>") == 10)
+    check("no leftover placeholders", not re.search(r"\{[a-z_]+\}", html_a))
+
+    print("\nmode B")
+    check("has inline script", "<script>" in html_b)
+    check("no external requests", not re.search(r'(href|src)=["\']https?://', html_b))
+    check("two levels", html_b.count('data-level="1"') == 2)
+    check("two steppers", html_b.count('class="stepper"') == 2)
+    check("two reorder sandboxes", html_b.count('class="reorder"') == 2)
+    check("one boss question", html_b.count('class="q"') == 1)
+    check("correct answer marked", 'data-correct="1"' in html_b)
+    check("four lab ticks", html_b.count('type="checkbox" id="lab') == 4)
+    check("no leftover placeholders", not re.search(r"\{[a-z_]+\}", html_b))
+    check("balanced divs", html_b.count("<div") == html_b.count("</div>"))
+
+print()
+if failures:
+    print(f"{len(failures)} FAILURE(S): " + ", ".join(failures))
+    sys.exit(1)
+print("End-to-end checks passed.")

@@ -1,0 +1,98 @@
+{
+  "name": "resume-pdf",
+  "description": "Turn one or more source documents (PDF, DOCX, MD, TXT) into a single self-contained HTML study artefact: a calm concept-card resume (mode A) or an interactive bootcamp (mode B).",
+  "version": "2.1.0",
+  "harnesses": ["OpenCode", "Claude-Code", "Gemini-CLI", "Cursor", "Any Python-capable AI agent"],
+  "license": "MIT",
+  "entrypoint": "cli.py",
+  "input_format": {
+    "type": "object",
+    "properties": {
+      "files": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Paths to source documents (PDF, DOCX, MD, TXT). One or more."
+      },
+      "mode": {
+        "type": "string",
+        "enum": ["A", "B"],
+        "default": "A",
+        "description": "A = Study resume (concept cards, no JavaScript). B = Interactive bootcamp (levels, widgets, quiz, lab)."
+      },
+      "output": {
+        "type": "string",
+        "description": "Output path for the HTML file. If omitted, HTML is printed to stdout."
+      }
+    },
+    "required": ["files"]
+  },
+  "cli": {
+    "command": "python cli.py <file1> [<file2> ...] [--mode A|B] [--output <file.html>]",
+    "examples": [
+      "python cli.py lectureNotes.md --mode A --output resume.html",
+      "python cli.py slides1.pptx slides2.pdf --mode B --output guide.html",
+      "python cli.py deck.docx --mode B --output bootcamp.html"
+    ]
+  },
+  "output_format": {
+    "type": "string",
+    "description": "One self-contained HTML file. Opens offline, prints cleanly, no external requests, no build step."
+  },
+  "dependencies": {
+    "python": "3.8+",
+    "required_packages": ["docx", "pypdf"],
+    "optional_packages": [],
+    "notes": "docx for .docx, pypdf for .pdf. .md and .txt use the standard library only."
+  },
+  "font_policy": {
+    "default": "system font stacks (no external requests)",
+    "google_fonts": "opt-in only — must include a full system fallback stack",
+    "offline_promise": "The output HTML opens and prints correctly with the network disabled."
+  },
+  "non_negotiables": [
+    "Single self-contained HTML file. No external requests, no build step, no CDN, no webfont fetch.",
+    "Nothing invented. Every sentence in the output traces to the source document.",
+    "Mode A: every concept card carries all five fields — ELI5, Analogy, Under the hood, Where it breaks, Teach back.",
+    "Mode B: one level per source section, in source order. Never reorder, never merge sections.",
+    "Mode B: every widget models a real state transition. If a step can fail, the widget shows the failure.",
+    "Mode B: no fabricated quiz distractors. The boss quiz only contains questions present in the source; if there are none, the section says so.",
+    "Mode A ships zero JavaScript. If a recipient's mail client strips <script>, mode A still renders perfectly.",
+    "Mode B: every DOM lookup is null-guarded. A missing section can never break the whole script.",
+    "Inconsistencies in the source are taught as traps, never silently corrected."
+  ],
+  "source_conventions": {
+    "markers": {
+      "note": "Optional. When two or more of these markers are present in a section, the section is parsed as a full concept card.",
+      "ELI5": "One plain sentence a curious 10-year-old could follow.",
+      "Analogy": "A relatable comparison from everyday life.",
+      "Under the hood": "The real mechanics, traced to the corpus.",
+      "Where it breaks": "Where the idea stops being true.",
+      "Teach back": "A one-sentence verification the learner can say out loud."
+    },
+    "headings": "Markdown (# / ##), numbered headings (1.), Title Case: lines, and em-dash separators all split the corpus into sections.",
+    "quiz": "A question is recognised as 'Question 1: ...' or 'Q1: ...' followed by lettered options (A) ... B) ...). An 'Answer: C' line sets the correct option.",
+    "lab": "Lab steps are imperative lines that begin with a doing verb (Create, Run, Install, Test, Write, ...)."
+  },
+  "mode_a": {
+    "description": "Calm card-based study resume. One concept card per source section, laid out as a two-column definition list. No JavaScript.",
+    "output": "Single HTML file: inline CSS, concept cards, metadata footer"
+  },
+  "mode_b": {
+    "description": "Playful interactive bootcamp. One level per source section, each with a pipeline stepper, a reorder sandbox, a where-it-breaks note and a teach-back box. Ends with a boss quiz and a lab checklist.",
+    "output": "Single HTML file: inline CSS/JS, sticky sidebar with progress, levels, widgets, boss quiz, lab checklist, localStorage persistence"
+  },
+  "persistence_keys": {
+    "resume_pdf_progress_v1": "Level / quiz / lab completion flags",
+    "resume_pdf_quiz_v1": "Selected boss-quiz answers",
+    "resume_pdf_lab_v1": "Lab checklist ticks",
+    "resume_pdf_notes_v1": "Teach-back notes typed by the learner"
+  },
+  "qa_checklist": [
+    "Open the output in a browser. Console must show zero errors (a favicon 404 is not an error from this file).",
+    "Click every widget in Mode B: Run Pipeline, Reset, drag in the Reorder Sandbox, answer a boss question, tick a lab box, mark a level done.",
+    "Reload the page and confirm progress, quiz answers, lab ticks and teach-back notes all survive.",
+    "Check the page at 390 px wide — document.scrollWidth must equal document.clientWidth.",
+    "Disable the network and reload. The page must still render and work.",
+    "Confirm zero requests leave the origin (no fonts.googleapis.com, no CDN)."
+  ]
+}

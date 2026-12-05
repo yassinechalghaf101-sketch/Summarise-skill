@@ -1,0 +1,130 @@
+"""Self-check for the resume-pdf package. Run: python test_pkg.py"""
+import json
+import os
+import re
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from cli import (
+    build_concept_cards,
+    build_boss_quiz,
+    build_lab,
+    build_levels,
+    parse_fields_from_brief,
+    MODE_A_HTML,
+    MODE_B_HTML,
+)
+
+FAILURES = []
+
+
+def check(name, ok):
+    print(f"  {'PASS' if ok else 'FAIL'}  {name}")
+    if not ok:
+        FAILURES.append(name)
+
+
+CORPUS = """# Node.js Event Loop
+
+ELI5: Node.js uses one thread for JavaScript, but offloads I/O to the OS and event loop.
+
+Analogy: Like a restaurant with one waiter who calls kitchen staff when orders need cooking.
+
+Under the hood: The event loop suspends async functions, waits for I/O completion, then resumes them.
+
+Where it breaks: If you do synchronous blocking I/O, the whole server hangs until it finishes.
+
+Teach back: Node handles many requests because I/O is non-blocking and delegated.
+
+# Express Middleware
+
+ELI5: Middleware are functions that run between request and response.
+
+Analogy: Like security checkpoints at an airport.
+
+Under the hood: Each middleware receives req, res, next.
+
+Where it breaks: Forgetting next() hangs the request forever.
+
+Teach back: request -> middleware1 -> middleware2 -> ... -> response.
+
+Question 1: What does app.use(express.json()) do?
+A) Validates every body
+B) Converts the response to JSON
+C) Parses a JSON request body into req.body
+D) Enables CORS
+Answer: C
+
+Run npm install express to install the framework.
+Create a file called server.js with the app setup.
+Write a GET route that returns a JSON payload.
+Test the route with curl from another terminal.
+"""
+
+print("field parsing")
+fields, has_markers = parse_fields_from_brief(
+    "ELI5: Simple.\nAnalogy: A thing.\nUnder the hood: Machinery.\n"
+    "Where it breaks: Edge case.\nTeach back: One sentence."
+)
+check("all five fields parsed", all(fields.values()))
+check("marker detection works", has_markers)
+check("'Under the hood' marker matched", fields["under_hood"] == "Machinery.")
+check("'Where it breaks' marker matched", fields["where_breaks"] == "Edge case.")
+check("'Teach back' marker matched", fields["teach_back"] == "One sentence.")
+
+print("\nsection splitting + builders")
+cards = build_concept_cards(CORPUS)
+levels = build_levels(CORPUS)
+boss = build_boss_quiz(CORPUS)
+lab = build_lab(CORPUS)
+check("cards generated", "<dl>" in cards)
+check("two concept cards", cards.count("concept-card") == 2)
+check("two levels generated", levels.count('data-level="1"') == 2)
+check("levels have steppers", levels.count('class="stepper"') == 2)
+check("boss quiz has one question", boss.count('class="q"') == 1)
+check("boss quiz found the correct answer", 'data-correct="1"' in boss)
+check("lab steps extracted", lab.count('type="checkbox"') == 4)
+check("quiz block did not become a level", "app.use(express.json()) do?" not in levels)
+
+print("\nMode A output")
+html_a = MODE_A_HTML.replace("{cards}", cards).replace("{mode}", "A")
+check("no leftover placeholders", not re.search(r"\{(cards|mode)\}", html_a))
+check("no script tag", "<script" not in html_a)
+check("no external requests", not re.search(r'(href|src)=["\']https?://', html_a))
+check("balanced divs", html_a.count("<div") == html_a.count("</div>"))
+
+print("\nMode B output")
+html_b = (MODE_B_HTML.replace("{levels}", levels)
+                    .replace("{boss}", boss)
+                    .replace("{lab}", lab)
+                    .replace("{mode}", "B"))
+check("no leftover placeholders", not re.search(r"\{(levels|boss|lab|mode)\}", html_b))
+check("has script tag", "<script>" in html_b)
+check("no external script src", "<script src=" not in html_b)
+check("no external requests", not re.search(r'(href|src)=["\']https?://', html_b))
+check("balanced divs", html_b.count("<div") == html_b.count("</div>"))
+check("balanced sections", html_b.count("<section") == html_b.count("</section>"))
+
+script = re.search(r"<script>(.*?)</script>", html_b, re.DOTALL).group(1)
+referenced = set(re.findall(r'\$\("#([A-Za-z0-9_-]+)"\)', script))
+referenced |= set(re.findall(r'getElementById\("([A-Za-z0-9_-]+)"\)', script))
+present = set(re.findall(r'id="([A-Za-z0-9_-]+)"', html_b))
+# ids created at runtime by the script itself
+runtime = {"reorder" + str(i) + "Feedback" for i in range(1, 20)}
+missing = sorted(referenced - present - runtime)
+check("every JS-referenced id exists in the HTML", not missing)
+
+print("\nspec + package")
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "skill.json"), encoding="utf-8") as f:
+    spec = json.load(f)
+check("skill.json is valid JSON", True)
+check("skill.json names both modes", spec["mode_a"] and spec["mode_b"])
+check("skill.json documents the CLI", "cli" in spec)
+
+print()
+if FAILURES:
+    print(f"{len(FAILURES)} FAILURE(S): " + ", ".join(FAILURES))
+    sys.exit(1)
+print("All checks passed.")
