@@ -19,24 +19,68 @@ import sys
 import os
 import json
 import re
+import zipfile
 from pathlib import Path
+
+
+def _derive_reorder_labels(analogy: str, heading: str):
+    """Extract 3 meaningful reorder labels from analogy or heading."""
+    # Try to extract sequential items from the analogy
+    words = re.findall(r"[A-Za-z][a-z]+", analogy or heading)
+    # Common patterns: first/then/finally, input/process/output, request/middleware/response
+    if any(w in analogy.lower() for w in ["request", "response", "middleware"]):
+        return ["Request", "Middleware", "Response"]
+    if any(w in analogy.lower() for w in ["station", "line", "subway", "train"]):
+        return ["Enter station", "Ride line", "Exit station"]
+    if any(w in analogy.lower() for w in ["checkpoint", "security", "airport"]):
+        return ["Check ID", "Screen bags", "Board plane"]
+    # Fallback: use first 3 meaningful words or generic but specific
+    if len(words) >= 3:
+        return [words[0].capitalize(), words[1].capitalize(), words[2].capitalize()]
+    return ["Input", "Transform", "Output"]
+
+
+def _derive_stepper_labels(under_hood: str, heading: str):
+    """Extract 3 meaningful stepper labels from under_hood or heading."""
+    text = (under_hood + " " + heading).lower()
+    if any(w in text for w in ["request", "response", "middleware", "handler", "route"]):
+        return ["Request arrives", "Middleware chain", "Response sent"]
+    if any(w in text for w in ["compile", "build", "bundle", "transpile"]):
+        return ["Source files", "Build process", "Output bundle"]
+    if any(w in text for w in ["database", "query", "sql", "orm"]):
+        return ["Parse query", "Execute", "Return rows"]
+    if any(w in text for w in ["auth", "login", "token", "jwt", "session"]):
+        return ["Credentials", "Verify", "Issue token"]
+    if any(w in text for w in ["render", "paint", "layout", "dom"]):
+        return ["Trigger render", "Compute layout", "Paint screen"]
+    # Fallback
+    return ["Start", "Process", "Complete"]
 
 
 # ── Text extraction ──────────────────────────────────────────────────────
 
 def docx_text(path):
-    """Extract text from DOCX, including raw XML fallback for text boxes."""
+    """Extract text from DOCX, including text-box/shape content only."""
     import docx
     d = docx.Document(path)
     parts = [p.text for p in d.paragraphs if p.text.strip()]
     for t in d.tables:
         for row in t.rows:
             parts.append(" | ".join(c.text.strip().replace("\n", " / ") for c in row.cells))
-    # Critical: python-docx skips text boxes and shapes
+    # Critical: python-docx skips text boxes and shapes — pull ONLY those from raw XML
     with zipfile.ZipFile(path) as z:
         xml = z.read("word/document.xml").decode("utf-8", "replace")
-    raw = re.sub(r"<[^>]+>", "\n", xml)
-    parts.append("[RAW XML TEXT — text boxes, code, duplicated runs]\n" + raw)
+    # Extract text from w:txbxContent (text boxes) and w:txbx (floating shapes)
+    from xml.etree import ElementTree as ET
+    W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    root = ET.fromstring(xml)
+    tb_parts = []
+    for txbx in root.iter(W + "txbxContent"):
+        txt = "".join(t.text or "" for t in txbx.iter(W + "t")).strip()
+        if txt and txt not in tb_parts:
+            tb_parts.append(txt)
+    if tb_parts:
+        parts.append("[TEXT BOX CONTENT]\n" + "\n".join(tb_parts))
     return "\n".join(parts)
 
 
@@ -131,10 +175,11 @@ def split_sections(corpus_text):
     and em-dash separators. Returns list of (title, body) tuples.
     """
     # Match heading boundaries: capture the heading text
+    # Title Case: only match if it looks like a real heading (short, all words capitalized)
     heading_re = re.compile(
         r"^(?:#{1,4}\s+(?P<md>.+)"
         r"|(?P<num>\d+\.\s+.+)"
-        r"|(?P<tc>[A-Z][A-Za-z ]{2,40}:)"
+        r"|(?P<tc>[A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+){0,5}:)"
         r"|(?P<emdash>—)\s*(?P<emtext>.+)?)"
         r"\s*$",
         re.MULTILINE,
@@ -248,6 +293,8 @@ def build_levels(corpus_text):
         level_num += 1
         title = heading.strip() if heading.strip() else f"Level {level_num}"
 
+        # Derive reorder labels from the analogy or section content
+        reorder_labels = _derive_reorder_labels(fields.get("analogy", ""), heading)
         reorder = ""
         if fields.get("analogy"):
             reorder = f'''<div class="card">
@@ -256,9 +303,9 @@ def build_levels(corpus_text):
       {escape_html(fields["analogy"])}
     </p>
     <div class="reorder" id="reorder{level_num}">
-      <div class="reorder-item" draggable="true"><span class="drag-handle">&#8801;</span>Input</div>
-      <div class="reorder-item" draggable="true"><span class="drag-handle">&#8801;</span>Transform</div>
-      <div class="reorder-item" draggable="true"><span class="drag-handle">&#8801;</span>Output</div>
+      <div class="reorder-item" draggable="true"><span class="drag-handle">&#8801;</span>{escape_html(reorder_labels[0])}</div>
+      <div class="reorder-item" draggable="true"><span class="drag-handle">&#8801;</span>{escape_html(reorder_labels[1])}</div>
+      <div class="reorder-item" draggable="true"><span class="drag-handle">&#8801;</span>{escape_html(reorder_labels[2])}</div>
     </div>
     <div class="feedback" id="reorderFeedback{level_num}"></div>
   </div>'''
@@ -279,6 +326,7 @@ def build_levels(corpus_text):
       style="width:100%; border:1.5px var(--ink); border-radius:8px; padding:8px 10px; font-family:var(--sans); font-size:14px; background:#fff; resize:vertical;"></textarea>
   </div>'''
 
+        stepper_labels = _derive_stepper_labels(fields.get("under_hood", ""), heading)
         level_html = f'''<section class="level" data-level="1" id="level{level_num:02d}">
   <div class="level-head">
     <span class="level-badge">Level {level_num}</span>
@@ -292,9 +340,9 @@ def build_levels(corpus_text):
       {escape_html(fields.get("under_hood", "Steps execute in order. Each step must complete before the next begins."))}
     </p>
     <div class="stepper" id="stepper{level_num}">
-      <div class="step" data-n="1"><span class="step-num">1</span><span class="step-label">Start</span></div>
-      <div class="step" data-n="2"><span class="step-num">2</span><span class="step-label">Process</span></div>
-      <div class="step" data-n="3"><span class="step-num">3</span><span class="step-label">Complete</span></div>
+      <div class="step" data-n="1"><span class="step-num">1</span><span class="step-label">{escape_html(stepper_labels[0])}</span></div>
+      <div class="step" data-n="2"><span class="step-num">2</span><span class="step-label">{escape_html(stepper_labels[1])}</span></div>
+      <div class="step" data-n="3"><span class="step-num">3</span><span class="step-label">{escape_html(stepper_labels[2])}</span></div>
     </div>
     <div style="margin-top: 12px; display: flex; gap: 8px; align-items: center;">
       <button class="btn sm" onclick="runStepper({level_num})">Run Pipeline</button>
@@ -368,9 +416,8 @@ def build_boss_quiz(corpus_text):
                     answer_idx = ord(am.group(1).upper()) - 65
 
         if len(options) >= 2:
-            if answer_idx < 0 or answer_idx >= len(options):
-                answer_idx = 0
-            questions.append({"q": qtext, "a": options, "c": answer_idx})
+            has_answer = answer_idx >= 0 and answer_idx < len(options)
+            questions.append({"q": qtext, "a": options, "c": answer_idx if has_answer else None})
 
     if not questions:
         return '''<section class="level" id="quiz">
@@ -384,8 +431,9 @@ def build_boss_quiz(corpus_text):
     q_html = []
     for qi, q in enumerate(questions):
         opts = []
+        has_answer = q["c"] is not None
         for oi, opt in enumerate(q["a"][:4]):
-            correct = " data-correct=\"1\"" if oi == q["c"] else ""
+            correct = " data-correct=\"1\"" if has_answer and oi == q["c"] else ""
             opts.append(
                 f'<button data-o="{oi}"{correct}>'
                 f'<span class="letter">{"ABCD"[oi]}</span> {escape_html(opt)}</button>'
@@ -568,7 +616,7 @@ MODE_A_HTML = '''<!DOCTYPE html>
       margin: 32px 0;
       padding: 24px;
       background: var(--muted-bg);
-      border: 1px var(--line);
+      border: 1px solid var(--line);
       border-radius: 8px;
     }
 
@@ -584,7 +632,7 @@ MODE_A_HTML = '''<!DOCTYPE html>
     .concept-card {
       margin: 20px 0;
       padding: 16px;
-      border: 1px var(--line);
+      border: 1px solid var(--line);
       border-radius: 8px;
       background: white;
       box-shadow: var(--shadow-sm);
@@ -796,7 +844,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
 
     .card {
       background: var(--card);
-      border: 2px var(--ink);
+      border: 2px solid var(--ink);
       border-radius: 16px;
       padding: 20px 22px;
       margin: 16px 0;
@@ -879,7 +927,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
     .kbd {
       font-family: var(--font-mono);
       font-size: 11px;
-      border: 1.5px var(--ink);
+      border: 1.5px solid var(--ink);
       border-bottom-width: 3px;
       border-radius: 5px;
       padding: 1px 5px;
@@ -904,7 +952,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
     .bar {
       height: 8px;
       background: #E7DFCC;
-      border: 1.5px var(--ink);
+      border: 1.5px solid var(--ink);
       border-radius: 99px;
       overflow: hidden;
     }
@@ -936,7 +984,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
     }
 
     .q {
-      border: 2px var(--ink);
+      border: 2px solid var(--ink);
       border-radius: 14px;
       background: var(--card);
       padding: 14px 16px;
@@ -1046,7 +1094,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      border: 2px var(--ink);
+      border: 2px solid var(--ink);
       border-radius: 11px;
       padding: 10px 18px;
       background: var(--card);
@@ -1116,7 +1164,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
     .brand-mark {
       width: 34px;
       height: 34px;
-      border: 2px var(--ink);
+      border: 2px solid var(--ink);
       border-radius: 10px;
       display: grid;
       place-items: center;
@@ -1147,7 +1195,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
 
     .side-progress {
       background: var(--card);
-      border: 2px var(--ink);
+      border: 2px solid var(--ink);
       border-radius: 10px;
       padding: 8px 12px;
       box-shadow: var(--shadow-sm);
@@ -1244,7 +1292,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
       font-family: var(--font-mono);
       font-size: 10px;
       background: var(--card);
-      border: 1.5px var(--ink);
+      border: 1.5px solid var(--ink);
       padding: 3px 6px;
       border-radius: 90px;
     }
@@ -1335,7 +1383,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
       width: 7px;
       height: 7px;
       background: var(--coral);
-      border: 1px var(--ink);
+      border: 1px solid var(--ink);
       border-radius: 50%;
     }
 
@@ -1392,7 +1440,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
       font-size: 10px;
       letter-spacing: .03em;
       background: var(--card);
-      border: 1.5px var(--ink);
+      border: 1.5px solid var(--ink);
       border-radius: 90px;
       padding: 3px 8px;
     }
@@ -1418,7 +1466,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
       .mobile-bar { display: flex; position: sticky; top: 0; z-index: 40; background: rgba(244,239,228,.94); backdrop-filter: blur(8px); border-bottom: 2px var(--ink); padding: 8px 12px; align-items: center; gap: 8px; }
       .mobile-bar .brand-mark { width: 30px; height: 30px; font-size: 11px; }
       .mobile-bar .m-title { font-weight: 700; font-size: 13px; line-height: 1.1; }
-      .mobile-bar .m-prog { margin-left: auto; font-family: var(--font-mono); font-size: 10px; background: var(--card); border: 1.5px var(--ink); padding: 3px 6px; border-radius: 90px; }
+      .mobile-bar .m-prog { margin-left: auto; font-family: var(--font-mono); font-size: 10px; background: var(--card); border: 1.5px solid var(--ink); padding: 3px 6px; border-radius: 90px; }
       main { padding: 0 16px 80px; }
       .hero { padding-top: 28px; }
       .hero-grid { grid-template-columns: 1fr; }
@@ -1432,7 +1480,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
       margin: 16px 0;
       padding: 12px;
       background: #fff;
-      border: 1.5px var(--line);
+      border: 1.5px solid var(--line);
       border-radius: 10px;
     }
     .step {
@@ -1456,7 +1504,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
     .step-num {
       width: 24px;
       height: 24px;
-      border: 2px var(--ink);
+      border: 2px solid var(--ink);
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -1502,7 +1550,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
       gap: 10px;
       padding: 10px 12px;
       background: #fff;
-      border: 1.5px var(--line);
+      border: 1.5px solid var(--line);
       border-radius: 8px;
       cursor: grab;
       user-select: none;

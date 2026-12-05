@@ -14,10 +14,12 @@ Two modes:
 ## Install
 
 ```bash
-pip install docx pypdf
+pip install python-docx pypdf
 ```
 
-Nothing else. `docx` reads `.docx`, `pypdf` reads `.pdf`, `.md` and `.txt` use the standard library.
+Nothing else. `python-docx` reads `.docx`, `pypdf` reads `.pdf`, `.md` and `.txt` use the standard library.
+
+**Note:** PowerPoint (`.pptx`) is not supported — the examples showing `.pptx` were illustrative. Convert to PDF first.
 
 ## Use
 
