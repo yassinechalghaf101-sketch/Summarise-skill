@@ -38,6 +38,10 @@ B) Converts the response to JSON
 C) Parses a JSON request body into req.body
 D) Enables CORS
 Answer: C
+Why: express.json() parses the JSON body into req.body.
+Level: 1
+
+Trap: Some docs say body-parser is separate; Express 4.16+ ships express.json().
 
 Run npm install express to install the framework.
 Create a file called server.js with the app setup.
@@ -99,6 +103,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check("two reorder sandboxes", html_b.count('class="reorder"') == 2)
     check("one boss question", html_b.count('class="q"') == 1)
     check("correct answer marked", 'data-correct="1"' in html_b)
+    check("quiz why rendered", "parses the JSON body" in html_b)
+    check("quiz level link rendered", 'href="#level01"' in html_b)
+    check("traps section rendered", 'id="traps"' in html_b)
+    check("hero cube present", 'id="heroCube"' in html_b)
+    check("ticker present", 'id="tickerTrack"' in html_b)
+    check("journey map present", 'id="journey"' in html_b)
+    check("mobile nav present", 'id="mNav"' in html_b)
     check("four lab ticks", html_b.count('type="checkbox" id="lab') == 4)
     check("no leftover placeholders", not re.search(r"\{[a-z_]+\}", html_b))
     check("balanced divs", html_b.count("<div") == html_b.count("</div>"))

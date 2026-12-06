@@ -1,0 +1,38 @@
+# Changelog
+
+## 2.2.0 — field-guide patterns
+
+Brings the patterns proven in a real 7-chapter course guide back into the skill.
+
+### Added
+
+- **Intake step.** `SKILL.md`, `README.md` and `skill.json` now tell the agent
+  to ask six questions before building: mode, look, running example, extras,
+  quiz depth, constraints. `cli.py` stays non-interactive.
+- **Hero cube, ticker and journey map** in Mode B. All three derive their text
+  from level headings, are decorative, freeze under `prefers-reduced-motion`,
+  and disappear in print.
+- **Quiz feedback.** `Why:` / `Explanation:` and `Level:` are parsed per
+  question; after answering, the feedback shows the reason and links back to
+  that level. Answers still lock and persist.
+- **Traps section.** Explicit `Trap:` / `Conflict:` lines become a dedicated
+  section. No markers, no section. Wording is never rewritten.
+- **Mobile chapter bar.** Chapter pills scroll on a second row under 1020 px,
+  with `scroll-padding-top` so anchors are not hidden under the sticky bar.
+- **`verify.py`.** Stdlib checker for unclosed tags, duplicate ids, external
+  requests, unreplaced placeholders, missing script/levels, and questions with
+  more than one correct answer.
+- **Widget cookbook** in `SKILL.md`: ten proven widget patterns and the failure
+  path each must expose.
+
+### Fixed
+
+- Grid columns now use `minmax(0, 1fr)`, removing horizontal overflow at 390 px.
+- Short tickers repeat enough copies to fill the viewport, so the loop has no gap.
+- `.pptx` examples removed from the spec — PowerPoint was never supported.
+
+### Changed
+
+- Version `2.1.0` → `2.2.0`.
+- `test_pkg.py` and `test_e2e.py` fixtures cover why/level, traps, hero, ticker,
+  journey and mobile nav.

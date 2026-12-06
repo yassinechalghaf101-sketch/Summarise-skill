@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cli import (
     build_concept_cards,
     build_boss_quiz,
+    build_traps,
     build_lab,
     build_levels,
     parse_fields_from_brief,
@@ -56,6 +57,10 @@ B) Converts the response to JSON
 C) Parses a JSON request body into req.body
 D) Enables CORS
 Answer: C
+Why: express.json() parses the JSON body into req.body.
+Level: 1
+
+Trap: Some docs say body-parser is separate; Express 4.16+ ships express.json().
 
 Run npm install express to install the framework.
 Create a file called server.js with the app setup.
@@ -78,6 +83,7 @@ print("\nsection splitting + builders")
 cards = build_concept_cards(CORPUS)
 levels = build_levels(CORPUS)
 boss = build_boss_quiz(CORPUS)
+traps = build_traps(CORPUS)
 lab = build_lab(CORPUS)
 check("cards generated", "<dl>" in cards)
 check("two concept cards", cards.count("concept-card") == 2)
@@ -85,6 +91,9 @@ check("two levels generated", levels.count('data-level="1"') == 2)
 check("levels have steppers", levels.count('class="stepper"') == 2)
 check("boss quiz has one question", boss.count('class="q"') == 1)
 check("boss quiz found the correct answer", 'data-correct="1"' in boss)
+check("boss quiz renders the why", "parses the JSON body" in boss)
+check("boss quiz links back to the level", 'href="#level01"' in boss)
+check("traps section built from explicit markers", 'id="traps"' in traps and "body-parser" in traps)
 check("lab steps extracted", lab.count('type="checkbox"') == 4)
 check("quiz block did not become a level", "app.use(express.json()) do?" not in levels)
 
@@ -98,9 +107,10 @@ check("balanced divs", html_a.count("<div") == html_a.count("</div>"))
 print("\nMode B output")
 html_b = (MODE_B_HTML.replace("{levels}", levels)
                     .replace("{boss}", boss)
+                    .replace("{traps}", traps)
                     .replace("{lab}", lab)
                     .replace("{mode}", "B"))
-check("no leftover placeholders", not re.search(r"\{(levels|boss|lab|mode)\}", html_b))
+check("no leftover placeholders", not re.search(r"\{(levels|boss|traps|lab|mode)\}", html_b))
 check("has script tag", "<script>" in html_b)
 check("no external script src", "<script src=" not in html_b)
 check("no external requests", not re.search(r'(href|src)=["\']https?://', html_b))

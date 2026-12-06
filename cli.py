@@ -406,6 +406,8 @@ def build_boss_quiz(corpus_text):
 
         options = []
         answer_idx = -1
+        why = ""
+        level = ""
         for line in block.split("\n"):
             om = opt_re.match(line)
             if om:
@@ -414,10 +416,17 @@ def build_boss_quiz(corpus_text):
                 am = re.match(r"^\s*(?:Answer|Correct)\s*[:\-]\s*([A-Da-d])\b", line, re.IGNORECASE)
                 if am:
                     answer_idx = ord(am.group(1).upper()) - 65
+                wm = re.match(r"^\s*(?:Why|Explanation)\s*[:\-]\s*(.+)$", line, re.IGNORECASE)
+                if wm:
+                    why = wm.group(1).strip()
+                lm = re.match(r"^\s*Level\s*[:\-]\s*(.+)$", line, re.IGNORECASE)
+                if lm:
+                    level = lm.group(1).strip()
 
         if len(options) >= 2:
             has_answer = answer_idx >= 0 and answer_idx < len(options)
-            questions.append({"q": qtext, "a": options, "c": answer_idx if has_answer else None})
+            questions.append({"q": qtext, "a": options, "c": answer_idx if has_answer else None,
+                              "why": why, "level": level})
 
     if not questions:
         return '''<section class="level" id="quiz">
@@ -438,10 +447,19 @@ def build_boss_quiz(corpus_text):
                 f'<button data-o="{oi}"{correct}>'
                 f'<span class="letter">{"ABCD"[oi]}</span> {escape_html(opt)}</button>'
             )
+        why_html = f' <span class="why">{escape_html(q["why"])}</span>' if q["why"] else ""
+        lvl_html = ""
+        if q["level"]:
+            m_lvl = re.match(r"^(\d+)", q["level"])
+            if m_lvl:
+                n = int(m_lvl.group(1))
+                lvl_html = f' <a class="lvllink" href="#level{n:02d}">Revisit level {n}</a>'
+            else:
+                lvl_html = f' <span class="lvllink">Revisit: {escape_html(q["level"])}</span>'
         q_html.append(f'''<div class="q" data-q="{qi}">
       <div class="qtext"><span class="qnum">Question {qi + 1} / {len(questions)}</span>{escape_html(q["q"])}</div>
       <div class="answers">{"".join(opts)}</div>
-      <div class="feedback"></div>
+      <div class="feedback"><b class="verdict"></b>{why_html}{lvl_html}</div>
     </div>''')
 
     return f'''<section class="level" id="quiz">
@@ -459,6 +477,40 @@ def build_boss_quiz(corpus_text):
     </div>
     <div id="quizList">{"".join(q_html)}</div>
     <div class="card tint-lime" id="quizSummary" style="display:none;"></div>
+  </div>
+</section>'''
+
+
+def build_traps(corpus_text):
+    """Collect explicit Trap:/Conflict: markers into their own section.
+
+    Only explicit markers are rendered. Nothing is inferred, and no source
+    text is rewritten: a trap is shown as the source states it.
+    """
+    items = []
+    seen = set()
+    for m in re.finditer(r"^\s*(?:Trap|Conflict)\s*[:\-]\s*(.+)$", corpus_text,
+                         re.MULTILINE | re.IGNORECASE):
+        text = m.group(1).strip()
+        key = text.lower()
+        if text and key not in seen:
+            seen.add(key)
+            items.append(text)
+
+    if not items:
+        return ""
+
+    lis = "\n".join(f"      <li>{escape_html(t)}</li>" for t in items)
+    return f'''<section class="level" id="traps">
+  <div class="level-head">
+    <span class="level-badge boss">Traps</span>
+    <h2>Where the source disagrees with itself</h2>
+  </div>
+  <p class="lede">These are marked as traps in the source, not silently corrected. Know both versions; the source you are examined on wins.</p>
+  <div class="card">
+    <ul class="traplist">
+{lis}
+    </ul>
   </div>
 </section>'''
 
@@ -838,7 +890,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
 
     .level-badge.lab { background: var(--blue); color: #fff; }
 
-    .level h2 { font-size: clamp(28px, 4vw, 38px); font-weight: 600; }
+    .level h2 { font-size: clamp(28px, 4vw, 38px); font-weight: 600; word-break: break-word; overflow-wrap: anywhere; }
 
     .level .lede { font-size: 16px; color: var(--soft); max-width: 560px; margin: 12px 0 20px; line-height: 1.55; }
 
@@ -1085,6 +1137,17 @@ MODE_B_HTML = '''<!DOCTYPE html>
 
     .feedback.no { background: #FFE7E3; }
 
+    .feedback .why { margin-left: 4px; }
+
+    .feedback .lvllink {
+      margin-left: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--blue);
+      text-decoration: underline;
+      white-space: nowrap;
+    }
+
     .btn {
       font-family: var(--sans);
       font-weight: 600;
@@ -1225,7 +1288,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
 
     .shell {
       display: grid;
-      grid-template-columns: 260px 1fr;
+      grid-template-columns: 260px minmax(0, 1fr);
       min-height: 100vh;
     }
 
@@ -1297,6 +1360,34 @@ MODE_B_HTML = '''<!DOCTYPE html>
       border-radius: 90px;
     }
 
+    .m-nav {
+      display: none;
+      flex-basis: 100%;
+      min-width: 0;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .m-nav::-webkit-scrollbar { display: none; }
+
+    .m-nav a {
+      flex: 0 0 auto;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: .03em;
+      text-decoration: none;
+      color: var(--ink);
+      background: var(--card);
+      border: 1.5px solid var(--ink);
+      border-radius: 90px;
+      padding: 3px 8px;
+      white-space: nowrap;
+    }
+
+    .m-nav a:hover { background: var(--lime); }
+
     .footer {
       border-top: 2px var(--ink);
       margin-top: 60px;
@@ -1305,6 +1396,16 @@ MODE_B_HTML = '''<!DOCTYPE html>
       font-size: 11px;
       color: var(--muted);
       line-height: 1.6;
+    }
+
+    .traplist {
+      margin: 4px 0 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+      line-height: 1.5;
     }
 
     .checklist {
@@ -1460,16 +1561,134 @@ MODE_B_HTML = '''<!DOCTYPE html>
       margin-top: 20px;
     }
 
+    /* ---------------- hero cube (decorative) ---------------- */
+    .cubestage {
+      perspective: 700px;
+      width: 150px;
+      height: 150px;
+      margin: 8px auto 0;
+    }
+
+    .cube {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      transform-style: preserve-3d;
+      animation: cubespin 20s linear infinite;
+    }
+
+    .cube span {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--ink);
+      background: var(--lime);
+      box-shadow: inset 0 0 0 6px var(--paper);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 34px;
+      color: var(--ink);
+    }
+
+    .cube span:nth-child(1) { transform: rotateY(0deg) translateZ(75px); }
+    .cube span:nth-child(2) { transform: rotateY(90deg) translateZ(75px); background: var(--sky); }
+    .cube span:nth-child(3) { transform: rotateY(180deg) translateZ(75px); background: var(--coral); }
+    .cube span:nth-child(4) { transform: rotateY(-90deg) translateZ(75px); background: var(--violet); }
+    .cube span:nth-child(5) { transform: rotateX(90deg) translateZ(75px); background: var(--yellow); }
+    .cube span:nth-child(6) { transform: rotateX(-90deg) translateZ(75px); background: var(--mint); }
+
+    @keyframes cubespin {
+      from { transform: rotateX(-20deg) rotateY(0deg); }
+      to { transform: rotateX(-20deg) rotateY(360deg); }
+    }
+
+    /* ---------------- ticker (decorative) ---------------- */
+    .ticker {
+      overflow: hidden;
+      margin: 28px 0 20px;
+      border-top: 2px solid var(--ink);
+      border-bottom: 2px solid var(--ink);
+      background: var(--card);
+    }
+
+    .ticker-track {
+      display: flex;
+      gap: 0;
+      width: max-content;
+      padding: 7px 0;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      animation: tickerslide 40s linear infinite;
+    }
+
+    @keyframes tickerslide {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* ---------------- journey map ---------------- */
+    .journey {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin: 0 0 8px;
+    }
+
+    .journey a {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 9px 11px;
+      background: var(--card);
+      border: 1.5px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: var(--shadow-sm);
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .journey a:hover { background: var(--lime); }
+
+    .journey a b {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .journey .jmore {
+      display: flex;
+      align-items: center;
+      padding: 9px 11px;
+      border: 1.5px dashed var(--muted);
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
     @media (max-width: 1020px) {
-      .shell { grid-template-columns: 1fr; }
+      .shell { grid-template-columns: minmax(0, 1fr); }
       .sidebar { display: none; }
-      .mobile-bar { display: flex; position: sticky; top: 0; z-index: 40; background: rgba(244,239,228,.94); backdrop-filter: blur(8px); border-bottom: 2px var(--ink); padding: 8px 12px; align-items: center; gap: 8px; }
+      .mobile-bar { display: flex; flex-wrap: wrap; position: sticky; top: 0; z-index: 40; background: rgba(244,239,228,.94); backdrop-filter: blur(8px); border-bottom: 2px var(--ink); padding: 8px 12px; align-items: center; gap: 8px; }
       .mobile-bar .brand-mark { width: 30px; height: 30px; font-size: 11px; }
       .mobile-bar .m-title { font-weight: 700; font-size: 13px; line-height: 1.1; }
       .mobile-bar .m-prog { margin-left: auto; font-family: var(--font-mono); font-size: 10px; background: var(--card); border: 1.5px solid var(--ink); padding: 3px 6px; border-radius: 90px; }
+      .m-nav { display: flex; }
+      html { scroll-padding-top: 96px; }
       main { padding: 0 16px 80px; }
       .hero { padding-top: 28px; }
       .hero-grid { grid-template-columns: 1fr; }
+      .cubestage { margin: 0 auto; }
     }
 
     /* ---------------- pipeline stepper ---------------- */
@@ -1590,6 +1809,15 @@ MODE_B_HTML = '''<!DOCTYPE html>
         animation-iteration-count: 1 !important;
         transition-duration: .001ms !important;
       }
+      .cube { transform: rotateX(-20deg) rotateY(-24deg); }
+      .ticker-track { animation: none; transform: none; }
+    }
+
+    @media print {
+      .ticker, .cubestage, .mobile-bar { display: none !important; }
+      .journey a { box-shadow: none; break-inside: avoid; }
+      .level { break-before: page; }
+      .q, .card { break-inside: avoid; }
     }
   </style>
 </head>
@@ -1617,6 +1845,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
       <div class="brand-mark">SR</div>
       <div class="brand-text" style="font-weight: 700; font-size: 13px;">Bootcamp</div>
       <div class="m-prog" id="mProg">0/0</div>
+      <nav class="m-nav" id="mNav" aria-label="Levels"></nav>
     </header>
 
     <main style="margin: 0 24px 120px;">
@@ -1638,14 +1867,24 @@ MODE_B_HTML = '''<!DOCTYPE html>
                 <a class="btn" href="#lab">Skip to the lab</a>
               </div>
             </div>
+            <div class="cubestage" aria-hidden="true">
+              <div class="cube" id="heroCube"></div>
+            </div>
           </div>
         </header>
+
+        <div class="ticker" aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
+
+        <nav class="journey" id="journey" aria-label="Level map"></nav>
 
         <!-- Levels -->
         {levels}
 
         <!-- Boss quiz -->
         {boss}
+
+        <!-- Traps (explicit markers only; empty when the source has none) -->
+        {traps}
 
         <!-- Lab -->
         {lab}
@@ -1683,18 +1922,82 @@ MODE_B_HTML = '''<!DOCTYPE html>
     const labChecks = $$(".checklist input[type=checkbox]");
     const TOTAL = levelIds.length + (bossQuestions.length ? 1 : 0) + (labChecks.length ? 1 : 0);
 
-    /* ---------------- sidebar nav ---------------- */
+    /* ---------------- sidebar + mobile nav ---------------- */
     const sideNav = $("#sideNav");
-    if (sideNav) {
-      allSections.forEach((s) => {
-        if (!s.id) return;
+    const mNav = $("#mNav");
+    allSections.forEach((s) => {
+      if (!s.id) return;
+      const badge = s.querySelector(".level-badge");
+      const heading = s.querySelector("h2");
+      const label = (badge ? badge.textContent + " " : "") + (heading ? heading.textContent : s.id);
+      if (sideNav) {
         const a = document.createElement("a");
         a.href = "#" + s.id;
-        const badge = s.querySelector(".level-badge");
-        const heading = s.querySelector("h2");
-        a.textContent = (badge ? badge.textContent + " " : "") + (heading ? heading.textContent : s.id);
+        a.textContent = label;
         sideNav.appendChild(a);
+      }
+      if (mNav) {
+        const a = document.createElement("a");
+        a.href = "#" + s.id;
+        a.textContent = label;
+        mNav.appendChild(a);
+      }
+    });
+
+    /* ---------------- hero cube (decorative, derived from level numbers) ---------------- */
+    const heroCube = $("#heroCube");
+    if (heroCube) {
+      for (let i = 0; i < 6; i++) {
+        const face = document.createElement("span");
+        if (levelIds.length) {
+          const sec = document.getElementById(levelIds[i % levelIds.length]);
+          const badge = sec ? sec.querySelector(".level-badge") : null;
+          const num = badge ? badge.textContent.replace(/[^0-9]+/g, "") : "";
+          face.textContent = num || String((i % levelIds.length) + 1);
+        } else {
+          face.textContent = String(i + 1);
+        }
+        heroCube.appendChild(face);
+      }
+    }
+
+    /* ---------------- ticker + journey (derived from headings) ---------------- */
+    const tickerTrack = $("#tickerTrack");
+    if (tickerTrack && levelSections.length) {
+      const words = levelSections.map((s) => {
+        const h = s.querySelector("h2");
+        return h ? h.textContent.trim() : s.id;
       });
+      const line = words.join("  \u25C6  ") + "  \u25C6  ";
+      tickerTrack.textContent = line;
+      const lineW = tickerTrack.scrollWidth || 1;
+      const boxW = tickerTrack.parentElement ? tickerTrack.parentElement.clientWidth : 900;
+      const copies = Math.max(1, Math.ceil(boxW / lineW));
+      const half = line.repeat(copies);
+      tickerTrack.textContent = half + half;
+    }
+
+    const journey = $("#journey");
+    if (journey) {
+      levelSections.slice(0, 12).forEach((s) => {
+        const badge = s.querySelector(".level-badge");
+        const h = s.querySelector("h2");
+        const a = document.createElement("a");
+        a.href = "#" + s.id;
+        const b = document.createElement("b");
+        b.textContent = badge ? badge.textContent : "Level";
+        const t = document.createElement("span");
+        t.textContent = h ? h.textContent : s.id;
+        a.appendChild(b);
+        a.appendChild(t);
+        journey.appendChild(a);
+      });
+      if (levelSections.length > 12) {
+        const more = document.createElement("span");
+        more.className = "jmore";
+        more.textContent = "+" + (levelSections.length - 12) + " more levels — use the sidebar or chapter bar";
+        journey.appendChild(more);
+      }
     }
 
     /* ---------------- hero chips ---------------- */
@@ -1778,12 +2081,14 @@ MODE_B_HTML = '''<!DOCTYPE html>
         });
         const fb = qEl.querySelector(".feedback");
         if (fb) {
+          const verdict = fb.querySelector(".verdict");
           if (has) {
             fb.className = "feedback show " + (picked === correctIdx ? "ok" : "no");
-            fb.innerHTML = "<b>" + (picked === correctIdx ? "Correct" : "Not quite") + "</b>";
+            if (verdict) verdict.textContent = picked === correctIdx ? "Correct" : "Not quite";
           } else {
             fb.className = "feedback";
-            fb.innerHTML = "";
+            if (verdict) verdict.textContent = "";
+            else fb.innerHTML = "";
           }
         }
       });
@@ -2021,10 +2326,12 @@ def main():
     else:
         levels = build_levels(corpus)
         boss = build_boss_quiz(corpus)
+        traps = build_traps(corpus)
         lab = build_lab(corpus)
         html = (MODE_B_HTML
                 .replace("{levels}", levels)
                 .replace("{boss}", boss)
+                .replace("{traps}", traps)
                 .replace("{lab}", lab)
                 .replace("{mode}", "B"))
 

@@ -1,10 +1,22 @@
 {
   "name": "resume-pdf",
   "description": "Turn one or more source documents (PDF, DOCX, MD, TXT) into a single self-contained HTML study artefact: a calm concept-card resume (mode A) or an interactive bootcamp (mode B).",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "harnesses": ["OpenCode", "Claude-Code", "Gemini-CLI", "Cursor", "Any Python-capable AI agent"],
   "license": "MIT",
   "entrypoint": "cli.py",
+  "intake": {
+    "note": "Ask these before generating. cli.py stays non-interactive; the agent asks in conversation, then runs the CLI or hand-builds.",
+    "questions": [
+      "Mode: calm study resume (A) or interactive bootcamp (B)? Default B for procedural material.",
+      "Look: keep the paper/ink field-guide system, or propose 2-3 concrete alternatives (palette, type, density, motion)?",
+      "Running example: thread one small domain through every level, or stay abstract?",
+      "Extras: cheat sheet, traps section, lab checklist, teach-back notes?",
+      "Quiz: source questions only; explanations and level links on/off; target length.",
+      "Constraints: exam date, must-include/must-exclude topics, language, print or screen first."
+    ],
+    "default_if_user_declines": "Mode B, paper/ink, one running example, all extras, source quiz."
+  },
   "input_format": {
     "type": "object",
     "properties": {
@@ -30,7 +42,7 @@
     "command": "python cli.py <file1> [<file2> ...] [--mode A|B] [--output <file.html>]",
     "examples": [
       "python cli.py lectureNotes.md --mode A --output resume.html",
-      "python cli.py slides1.pptx slides2.pdf --mode B --output guide.html",
+      "python cli.py slides1.pdf slides2.pdf --mode B --output guide.html",
       "python cli.py deck.docx --mode B --output bootcamp.html"
     ]
   },
@@ -56,9 +68,13 @@
     "Mode B: one level per source section, in source order. Never reorder, never merge sections.",
     "Mode B: every widget models a real state transition. If a step can fail, the widget shows the failure.",
     "Mode B: no fabricated quiz distractors. The boss quiz only contains questions present in the source; if there are none, the section says so.",
+    "Mode B: an answered quiz question may show a Why/Explanation and a link back to its level.",
+    "Mode B: hero cube, ticker and journey map are decorative, derived from level headings, aria-hidden where non-interactive, and frozen under prefers-reduced-motion.",
+    "Mode B: mobile keeps navigation — chapter pills scroll on a second row under 1020 px; no horizontal overflow at 390 px.",
     "Mode A ships zero JavaScript. If a recipient's mail client strips <script>, mode A still renders perfectly.",
     "Mode B: every DOM lookup is null-guarded. A missing section can never break the whole script.",
-    "Inconsistencies in the source are taught as traps, never silently corrected."
+    "Inconsistencies in the source are taught as traps, never silently corrected.",
+    "Traps come only from explicit Trap:/Conflict: markers. No markers means no section, and the wording is never rewritten."
   ],
   "source_conventions": {
     "markers": {
@@ -70,7 +86,8 @@
       "Teach back": "A one-sentence verification the learner can say out loud."
     },
     "headings": "Markdown (# / ##), numbered headings (1.), Title Case: lines, and em-dash separators all split the corpus into sections.",
-    "quiz": "A question is recognised as 'Question 1: ...' or 'Q1: ...' followed by lettered options (A) ... B) ...). An 'Answer: C' line sets the correct option.",
+    "quiz": "A question is recognised as 'Question 1: ...' or 'Q1: ...' followed by lettered options (A) ... B) ...). An 'Answer: C' line sets the correct option. Optional 'Why:' / 'Explanation:' adds feedback; optional 'Level: N' adds a link back to that level.",
+    "traps": "A line starting with 'Trap:' or 'Conflict:' becomes one item in the Traps section. Only explicit markers are used; nothing is inferred.",
     "lab": "Lab steps are imperative lines that begin with a doing verb (Create, Run, Install, Test, Write, ...)."
   },
   "mode_a": {
@@ -78,8 +95,8 @@
     "output": "Single HTML file: inline CSS, concept cards, metadata footer"
   },
   "mode_b": {
-    "description": "Playful interactive bootcamp. One level per source section, each with a pipeline stepper, a reorder sandbox, a where-it-breaks note and a teach-back box. Ends with a boss quiz and a lab checklist.",
-    "output": "Single HTML file: inline CSS/JS, sticky sidebar with progress, levels, widgets, boss quiz, lab checklist, localStorage persistence"
+    "description": "Playful interactive bootcamp. Hero with a rotating 3D cube, a level-heading ticker and a journey map. One level per source section, each with a pipeline stepper, a reorder sandbox, a where-it-breaks note and a teach-back box. Ends with a boss quiz (feedback + level link), a traps section and a lab checklist.",
+    "output": "Single HTML file: inline CSS/JS, sticky sidebar + mobile chapter bar, levels, widgets, boss quiz, traps, lab checklist, localStorage persistence"
   },
   "persistence_keys": {
     "resume_pdf_progress_v1": "Level / quiz / lab completion flags",
@@ -88,11 +105,14 @@
     "resume_pdf_notes_v1": "Teach-back notes typed by the learner"
   },
   "qa_checklist": [
-    "Open the output in a browser. Console must show zero errors (a favicon 404 is not an error from this file).",
-    "Click every widget in Mode B: Run Pipeline, Reset, drag in the Reorder Sandbox, answer a boss question, tick a lab box, mark a level done.",
+    "Run test_pkg.py and test_e2e.py; both must pass.",
+    "Generate a file and run verify.py on it — exit code 0.",
+    "Open the output in a browser. Console must show zero errors.",
+    "Click every widget in Mode B: Run Pipeline, Reset, drag in the Reorder Sandbox, answer a boss question (why + level link appear), tick a lab box, mark a level done.",
     "Reload the page and confirm progress, quiz answers, lab ticks and teach-back notes all survive.",
-    "Check the page at 390 px wide — document.scrollWidth must equal document.clientWidth.",
+    "Check the page at 390 px wide — document.scrollWidth must equal document.clientWidth, and the chapter pills must still work.",
     "Disable the network and reload. The page must still render and work.",
+    "Print preview: no cube, no ticker, no clipped cards.",
     "Confirm zero requests leave the origin (no fonts.googleapis.com, no CDN)."
   ]
 }

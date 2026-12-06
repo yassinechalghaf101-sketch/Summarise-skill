@@ -7,9 +7,25 @@ Two modes:
 | Mode | What you get | JavaScript |
 |------|--------------|-----------|
 | **A** | A calm *Study Résumé* — one concept card per source section | none |
-| **B** | An *Interactive Bootcamp* — levels, widgets, boss quiz, lab checklist | inline |
+| **B** | An *Interactive Bootcamp* — hero cube, ticker, journey map, levels, widgets, boss quiz with explanations, traps, lab checklist | inline |
 
 ---
+
+## Ask first
+
+The skill is meant to be used by an agent that **asks before it builds**. The
+six questions that change the output:
+
+1. **Mode** — calm résumé (A) or interactive bootcamp (B)? Default B for procedural material.
+2. **Look** — keep the paper/ink field-guide style, or propose 2–3 concrete alternatives?
+3. **Running example** — thread one small domain through every level, or stay abstract?
+4. **Extras** — cheat sheet, traps section, lab checklist, teach-back notes?
+5. **Quiz** — source questions only; explanations and level links on/off; target length.
+6. **Constraints** — exam date, must-include topics, language, print or screen first.
+
+`cli.py` is non-interactive. The asking happens in the agent conversation,
+then the agent runs the CLI (or hand-builds when the request is unusual).
+
 
 ## Install
 
@@ -63,9 +79,22 @@ B) Converts the response to JSON
 C) Parses a JSON request body and puts it on req.body
 D) Enables CORS for JSON requests
 Answer: C
+Why: express.json() parses the JSON body into req.body.
+Level: 1
 ```
 
-Distractors are never invented. If your document has no questions, the boss section says so instead of making them up.
+Distractors are never invented. If your document has no questions, the boss section says so instead of making them up. `Why:` and `Level:` are optional; when present, the feedback after answering shows the reason and a link back to that level.
+
+### Traps
+
+Contradictions in the source are taught, not hidden. Mark them explicitly:
+
+```markdown
+Trap: The NoSQL deck calls Cassandra ACID; the same course says NoSQL gives up ACID.
+Conflict: File names say "Chapter 1", the deck footer says "Chapter 7".
+```
+
+Only explicit markers become the Traps section. Nothing is inferred and the wording is never rewritten. No markers, no section.
 
 ### Lab
 
@@ -86,20 +115,38 @@ Write a GET route that returns a JSON payload.
 - **Nothing invented.** Every sentence traces to your source.
 - **Mode A has zero JavaScript** — if a mail client strips `<script>`, it still renders perfectly.
 - **Mode B is null-guarded** — a missing section can never break the whole script.
+- **Feedback explains.** An answered quiz question can show why and the level to revisit.
+- **Traps stay visible.** Source contradictions get their own section; they are never silently corrected.
+- **Mobile keeps its navigation.** Chapter pills scroll on a second row under 1020 px; no horizontal overflow at 390 px.
+- **Motion is optional.** The cube and ticker freeze under `prefers-reduced-motion` and disappear in print.
 - **Progress persists** in `localStorage` (levels, quiz answers, lab ticks, teach-back notes).
 
 ## Before you ship it
 
-1. Open the output. The console must show zero errors (a `favicon.ico` 404 is not from this file).
-2. Click every widget in mode B: Run Pipeline, Reset, drag in the Reorder Sandbox, answer a boss question, tick a lab box, mark a level done.
-3. Reload. Progress, quiz answers, lab ticks and teach-back notes must all survive.
-4. Resize to 390 px. `document.documentElement.scrollWidth` must equal `clientWidth`.
+Automated checks first:
+
+```bash
+python test_pkg.py
+python test_e2e.py
+python cli.py source.md --mode B --output out.html
+python verify.py out.html --mode B
+```
+
+Then in a browser:
+
+1. Console shows zero errors.
+2. Click every widget in mode B: Run Pipeline, Reset, drag in the Reorder Sandbox, answer a boss question (why + level link appear), tick a lab box, mark a level done.
+3. Reload. Progress, quiz answers, lab ticks and teach-back notes all survive.
+4. Resize to 390 px. `document.documentElement.scrollWidth` equals `clientWidth`; the chapter pills still work.
 5. Turn the network off and reload. It must still work.
+6. Print preview: no cube, no ticker, no clipped cards.
 
 ## Files
 
 ```
 skill.json      the spec — point another harness at this
 cli.py          the whole implementation
+verify.py       static checker for a generated file (stdlib only)
 __init__.py     package marker
+CHANGELOG.md    version history
 ```
