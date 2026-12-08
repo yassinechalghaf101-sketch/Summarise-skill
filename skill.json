@@ -1,7 +1,7 @@
 {
   "name": "resume-pdf",
-  "description": "Turn one or more source documents (PDF, DOCX, MD, TXT) into a single self-contained HTML study artefact: a calm concept-card resume (mode A) or an interactive bootcamp (mode B), with optional validated LLM enrichment.",
-  "version": "2.6.0",
+  "description": "Turn PDF, DOCX, MD or TXT sources into one self-contained HTML study artefact: calm concept cards (mode A) or an interactive bootcamp (mode B), with optional validated LLM enrichment.",
+  "version": "2.7.0",
   "harnesses": ["OpenCode", "Claude-Code", "Gemini-CLI", "Cursor", "Any Python-capable AI agent"],
   "license": "MIT",
   "entrypoint": "cli.py",
@@ -29,50 +29,49 @@
         "type": "string",
         "enum": ["A", "B"],
         "default": "A",
-        "description": "A = Study resume (concept cards, no JavaScript). B = Interactive bootcamp (levels, widgets, quiz, lab)."
+        "description": "A = concept cards, no JavaScript. B = levels, widgets, quiz, lab."
       },
       "output": {
         "type": "string",
-        "description": "Output path for the HTML file; must end in .html or .htm. If omitted, HTML is printed to stdout."
+        "description": "Output path; must end in .html or .htm. If omitted, HTML is printed to stdout."
       },
       "inspect": {
         "type": "boolean",
         "default": false,
-        "description": "Parse and print sections, cards, levels, quiz, traps and lab counts without writing HTML."
+        "description": "Parse and print counts without writing HTML. This is the supported debug path."
       },
       "llm": {
         "type": "boolean",
         "default": false,
-        "description": "Optional AI enrichment of concept cards and levels through an OpenAI-compatible API. Quiz, traps and lab remain source-only."
+        "description": "Optional AI enrichment of concept cards and levels. Quiz, traps and lab remain source-only."
       },
       "llm_max_sections": {
         "type": "integer",
         "default": 12,
         "minimum": 0,
-        "description": "Maximum number of sections sent to the model. Zero disables provider calls."
+        "description": "Maximum sections sent to the model. Zero disables provider calls."
       }
     },
     "required": ["files"]
   },
   "cli": {
     "command": "resume-pdf <file1> [<file2> ...] [--mode A|B] [--output <file.html>] [--inspect] [--llm] [--llm-max-sections N]",
-    "install": "pip install -e . (from the folder containing cli.py); python cli.py remains the fallback",
+    "install": "pip install -e . (from the folder containing cli.py and templates/); python cli.py remains the fallback",
     "examples": [
-      "resume-pdf lectureNotes.md --mode A --output resume.html",
+      "resume-pdf notes.md --mode A --output resume.html",
       "resume-pdf slides1.pdf slides2.pdf --mode B --output guide.html",
-      "resume-pdf --inspect lectureNotes.md",
-      "resume-pdf lectureNotes.md --mode B --llm --output guide.html"
+      "resume-pdf --inspect notes.md"
     ]
   },
   "output_format": {
     "type": "string",
-    "description": "One self-contained HTML file. Opens offline, prints cleanly, no external requests, no build step. --output accepts only .html or .htm."
+    "description": "One self-contained HTML file: inline CSS/JS, no external requests, no build step, prints cleanly."
   },
   "dependencies": {
     "python": "3.8+",
     "required_packages": ["docx", "pypdf"],
     "optional_packages": ["playwright"],
-    "notes": "docx for .docx, pypdf for .pdf. .md and .txt use the standard library only. Playwright only for the optional browser tests; it skips when absent."
+    "notes": "docx for .docx, pypdf for .pdf. .md and .txt use the standard library."
   },
   "llm": {
     "enabled_by": "--llm",
@@ -104,19 +103,13 @@
     "Single self-contained HTML file. No external requests at runtime, no build step, no CDN, no webfont fetch.",
     "Source-grounded content. The default path only rearranges source text. Optional AI enrichment requires validated JSON and an exact source excerpt per section.",
     "No long-section content loss. Sections above the chunk limit are split into ordered chunks with continuation headings rather than discarded.",
-    "Unsupported formats, unknown options, missing option values and invalid limits fail with clear errors.",
+    "Unsupported formats, unknown options, missing option values, invalid limits and empty extraction fail with a clear ERROR and exit code 1.",
     "AI enrichment is opt-in with --llm and applies only to concept cards and level prose. Quiz questions, traps and lab steps always use the original corpus.",
-    "Mode A: every concept card carries all five fields — ELI5, Analogy, Under the hood, Where it breaks, Teach back.",
-    "Mode B: one level per source section, in source order. Never reorder, never merge sections.",
-    "Mode B: every widget models a real state transition. If a step can fail, the widget shows the failure.",
-    "Mode B: no fabricated quiz distractors. The boss quiz only contains questions present in the source; if there are none, the section says so.",
-    "Mode B: an answered quiz question may show a Why/Explanation and a link back to its level.",
-    "Mode B: hero cube, ticker and journey map are decorative, derived from level headings, aria-hidden where non-interactive, and frozen under prefers-reduced-motion.",
-    "Mode B: mobile keeps navigation — chapter pills scroll on a second row under 1020 px; no horizontal overflow at 390 px.",
-    "Mode A ships zero JavaScript. If a recipient's mail client strips <script>, mode A still renders perfectly.",
-    "Mode B: every DOM lookup is null-guarded. A missing section can never break the whole script.",
-    "Inconsistencies in the source are taught as traps, never silently corrected.",
-    "Traps come only from explicit Trap:/Conflict: markers. No markers means no section, and the wording is never rewritten."
+    "Mode A: every concept card carries all five fields — ELI5, Analogy, Under the hood, Where it breaks, Teach back — and ships zero JavaScript.",
+    "Mode B: one level per source section, in source order; never reorder or merge sections. Every widget models a real state transition and shows its failure path.",
+    "Mode B: no fabricated quiz distractors. Questions without an answer key render as ungraded self-assessments: never counted wrong, no score effect. With no source questions, the section says so.",
+    "Traps come only from explicit Trap:/Conflict: markers. No markers means no section, the wording is never rewritten, and contradictions are never silently corrected.",
+    "Mode B: every DOM lookup is null-guarded; mobile keeps its navigation with no horizontal overflow at 390 px; decorative chrome is aria-hidden and frozen under prefers-reduced-motion."
   ],
   "source_conventions": {
     "markers": {
@@ -127,35 +120,24 @@
       "Where it breaks": "Where the idea stops being true.",
       "Teach back": "A one-sentence verification the learner can say out loud."
     },
-    "headings": "Markdown (# / ##), structural numbered headings such as '1. Chapter ...' or '1. Section ...', Title Case: lines, and em-dash separators split the corpus. Numbered instructions like '1. Install X.' stay inside their section.",
-    "quiz": "A question is recognised as 'Question 1: ...' or 'Q1: ...', or as a numbered prompt ('1. ...?' / '1. ...:') followed by lettered options (A) ... B) ...). An 'Answer: C' line sets the correct option. Optional 'Why:' / 'Explanation:' adds feedback; optional 'Level: N' adds a link back to that level. Questions without an answer key render as ungraded self-assessments: they never count as wrong and never affect the score.",
+    "headings": "Markdown (# / ##), structural numbered headings such as '1. Chapter ...' or '1. Section ...', Title Case: lines, and em-dash separators split the corpus. Form labels such as Subject: or Name: are not titles; the section falls back to its first real line. Numbered instructions like '1. Install X.' stay inside their section.",
+    "quiz": "A question is recognised as 'Question 1: ...' or 'Q1: ...', or as a numbered prompt ('1. ...?' / '1. ...:') followed by lettered options (A) ... B) ...). An 'Answer: C' line sets the correct option. Optional 'Why:' / 'Explanation:' adds feedback; optional 'Level: N' adds a link back to that level.",
     "traps": "A line starting with 'Trap:' or 'Conflict:' becomes one item in the Traps section. Only explicit markers are used; nothing is inferred.",
     "lab": "Lab steps are imperative lines that begin with a doing verb (Create, Run, Install, Test, Write, ...)."
   },
   "mode_a": {
-    "description": "Calm card-based study resume. One concept card per source section, laid out as a two-column definition list. No JavaScript.",
+    "description": "Calm card-based study resume. One concept card per source section as a two-column definition list. No JavaScript.",
     "output": "Single HTML file: inline CSS, concept cards, metadata footer"
   },
   "mode_b": {
-    "description": "Playful interactive bootcamp. Hero with a rotating 3D cube, a level-heading ticker and a journey map. One level per source section, each with a pipeline stepper, a reorder sandbox, a where-it-breaks note and a teach-back box. Ends with a boss quiz (feedback + level link), a traps section and a lab checklist.",
-    "output": "Single HTML file: inline CSS/JS, sticky sidebar + mobile chapter bar, levels, widgets, boss quiz, traps, lab checklist, localStorage persistence"
-  },
-  "persistence_keys": {
-    "resume_pdf_progress_v1": "Level / quiz / lab completion flags",
-    "resume_pdf_quiz_v1": "Selected boss-quiz answers",
-    "resume_pdf_lab_v1": "Lab checklist ticks",
-    "resume_pdf_notes_v1": "Teach-back notes typed by the learner"
+    "description": "Interactive bootcamp. One level per source section with a pipeline stepper, reorder sandbox, where-it-breaks note and teach-back box; ends with a boss quiz, traps and a lab checklist.",
+    "output": "Single HTML file: inline CSS/JS, sidebar and mobile chapter bar, levels, widgets, quiz, traps, lab, localStorage persistence"
   },
   "qa_checklist": [
     "Run test_pkg.py, test_e2e.py, test_llm.py, test_verify.py and test_formats.py; all must pass.",
-    "Optionally run test_browser.py with Playwright installed; it skips cleanly otherwise.",
     "Run resume-pdf --inspect on a real source; the counts must match what the source contains.",
     "Generate a file and run verify.py on it — exit code 0.",
-    "Open the output in a browser. Console must show zero errors.",
-    "Click every widget in Mode B: Run Pipeline, Reset, reorder with drag or the arrow buttons, answer a boss question (why + level link appear), tick a lab box, mark a level done.",
-    "Reload the page and confirm progress, quiz answers, lab ticks and teach-back notes all survive.",
-    "Check the page at 390 px wide — document.scrollWidth must equal document.clientWidth, and the chapter pills must still work.",
-    "Disable the network and reload. The page must still render and work.",
+    "Browser: zero console errors, every widget works, reload keeps progress, 390 px has no horizontal overflow, the network-off page still renders.",
     "Print preview: no cube, no ticker, no clipped cards.",
     "Confirm zero requests leave the origin (no fonts.googleapis.com, no CDN)."
   ]

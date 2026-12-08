@@ -1,5 +1,39 @@
 # Changelog
 
+## 2.7.0 — smaller context, same output
+
+### Changed
+
+- **HTML templates extracted** to `templates/mode_a.html` and
+  `templates/mode_b.html`, loaded beside `cli.py`. `cli.py` drops from 86 KB
+  to 38 KB, so reading the parser or the CLI costs half the tokens it did;
+  widget work reads one 43 KB template instead of the whole program. The
+  rendered bytes are identical (verified against the pre-extraction
+  constants). The editable install keeps `templates/` beside `cli.py`; a
+  missing folder now fails with a pointed `ERROR` instead of a `NameError`.
+- **`SKILL.md` trimmed from 10.6 KB to 5.7 KB.** It keeps the intake, run
+  commands, source conventions, guarantees and ship checks; the field-guide
+  layout description and the file inventory moved out, and the widget cookbook
+  now lives in `README.md`. The skill points at `--inspect` instead of reading
+  generated HTML.
+- **`skill.json` condensed**: duplicate bullets merged, UI-only detail removed,
+  examples cut to three.
+- Removed unused `__init__.py`; the installed skill's unreferenced `assets/`
+  (50 KB of old design files) was dropped.
+
+## 2.6.1 — real level titles
+
+### Fixed
+
+- **Form labels were used as section titles.** On a PDF that opens with
+  `Subject:`/`Name:`/`Date:` fields, every chunk was titled `Subject:` and the
+  sidebar showed four identical entries. A label-only heading now falls back
+  to the first real line of the section (`Database Management Systems`), and
+  to `Level N` when there is none. Headings from Markdown and structural
+  numbering are untouched.
+- **Very long headings wrapped four lines in the sidebar.** Nav labels are
+  trimmed to 62 characters with the full text in the tooltip.
+
 ## 2.6.0 — usable errors, a named command, visible parsing
 
 ### Fixed

@@ -106,6 +106,14 @@ numbered = split_sections("# Setup\n\n1. Install MongoDB.\n2. Create a database.
 check("numbered instructions stay in one section", len(numbered) == 1 and numbered[0][0] == "Setup")
 structural = split_sections("1. Chapter 1: Databases\n\nRelational systems store tables.")
 check("structural numbered heading still works", structural and structural[0][0].startswith("1. Chapter 1"))
+print("\nsection titles")
+label_heading = split_sections(
+    "Subject:\n\nCohort: Classroom:\nG r a d e / 1 0 0 CS331\nDatabase Management Systems\n"
+)
+check("form label is not a section title", label_heading[0][0] == "Database Management Systems")
+check("label-only section has no invented title", split_sections("Name:\n\nName: here\n")[0][0] == "")
+check("real headings are kept", split_sections("## Event Loop\n\nThe loop polls.")[0][0] == "Event Loop")
+
 numbered_quiz = build_boss_quiz("1. SQL databases are:\nA) Relational\nB) Unstructured\nAnswer: A")
 check("numbered question reaches boss quiz", numbered_quiz.count('class="q"') == 1)
 ungraded = build_boss_quiz("Question 1: Choose one?\nA) First\nB) Second")
@@ -170,6 +178,12 @@ check("skill.json is valid JSON", True)
 check("skill.json names both modes", spec["mode_a"] and spec["mode_b"])
 check("skill.json documents the CLI", "cli" in spec)
 check("cli version matches skill.json", spec["version"] == __version__)
+
+template_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
+check("mode A template file exists", os.path.isfile(os.path.join(template_dir, "mode_a.html")))
+check("mode B template file exists", os.path.isfile(os.path.join(template_dir, "mode_b.html")))
+check("templates load as HTML", MODE_A_HTML.startswith("<!DOCTYPE html>") and MODE_B_HTML.startswith("<!DOCTYPE html>"))
+check("templates keep their placeholders", "{cards}" in MODE_A_HTML and "{levels}" in MODE_B_HTML)
 
 print()
 if FAILURES:

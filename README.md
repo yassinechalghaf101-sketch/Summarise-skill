@@ -176,6 +176,27 @@ Write a GET route that returns a JSON payload.
 - **Motion is optional.** The cube and ticker freeze under `prefers-reduced-motion` and disappear in print.
 - **Progress persists** in `localStorage` (levels, quiz answers, lab ticks, teach-back notes).
 
+## Widget cookbook
+
+A widget must model a real state transition, expose a failure path, and print a
+verdict. Copy these proven patterns rather than inventing new ones:
+
+| Pattern | Shape | Failure it must show |
+|---------|-------|----------------------|
+| Pipeline stepper | 3–5 ordered steps, Run / Reset | a step that never completes |
+| Reorder sandbox | 3 items, shuffled on load, drag or arrow buttons | wrong order is rejected |
+| State machine | Run → crash → rollback / commit | crash without rollback loses data |
+| Lock comparison | same workload, no locks vs 2PL | lost update changes the total |
+| Cycle detector | precedence graph, real DFS | a 2-cycle is named as a cycle |
+| Quorum calculator | RF / W / R sliders | `R + W <= RF` shows no guarantee |
+| Shard lab | range / hash / date, kill a node | data unavailable without a replica |
+| Constraint tester | try inserts against rules | invalid row is rejected |
+| For-all matrix | division as a matrix of matches | empty matrix = empty result |
+| Comparison toggle | two models, same data | the wrong model loses a guarantee |
+
+Rules: every widget has a **Reset**; no widget mutates shared state; labels come
+from the source, never invented; a missing root is a no-op, not a crash.
+
 ## Before you ship it
 
 Automated checks first:
@@ -206,15 +227,22 @@ Then in a browser:
 ## Files
 
 ```
-skill.json      the spec — point another harness at this
-cli.py          extraction, parsing and HTML generation
-llm.py          optional validated AI enrichment (stdlib only)
-verify.py       static/offline checker plus optional Node.js syntax validation
-test_llm.py     mocked AI provider and validation checks
-test_verify.py  verifier regression checks
-test_formats.py real PDF/DOCX fixtures, extraction and generation
-test_browser.py optional Playwright interaction checks
-fixtures/       tiny real PDF/DOCX/Markdown inputs and their generator
-__init__.py     package marker
-CHANGELOG.md    version history
+skill.json        the spec — point another harness at this
+cli.py            extraction, parsing, CLI and HTML assembly
+templates/        mode_a.html and mode_b.html, loaded beside cli.py
+llm.py            optional validated AI enrichment (stdlib only)
+verify.py         static/offline checker plus optional Node.js syntax validation
+pyproject.toml    packaging: `resume-pdf` command, dependencies, version
+test_pkg.py       unit/self-checks
+test_e2e.py       end-to-end CLI checks
+test_llm.py       mocked AI provider and validation checks
+test_verify.py    verifier regression checks
+test_formats.py   real PDF/DOCX fixtures, extraction and generation
+test_browser.py   optional Playwright interaction checks
+fixtures/         tiny real PDF/DOCX/Markdown inputs and their generator
+CHANGELOG.md      version history
 ```
+
+The templates are read from `templates/` next to `cli.py`, which is what the
+documented `pip install -e .` keeps in place. A non-editable install does not
+copy them; use the editable install or `python cli.py` from the repo.
