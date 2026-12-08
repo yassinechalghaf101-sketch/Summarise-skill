@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.3.0 — optional validated AI enrichment
+
+### Added
+
+- **OpenAI-compatible LLM provider** in `llm.py`, using only the Python
+  standard library. Enable with `--llm`; configure model, base URL and section
+  limit through the environment or CLI overrides.
+- **Structured, source-grounded responses.** Every enriched section must
+  preserve its heading, contain all five concept fields, and quote an exact
+  source excerpt. Python validates the JSON before rendering.
+- **Per-section fallback** on invalid output, timeouts or API errors.
+- **Source-only assessment content.** AI enrichment affects concept cards and
+  level prose only; quiz questions, traps and lab steps still use the original
+  corpus.
+- **`test_llm.py`** with mocked transport, validation and fallback checks. No
+  API key or network is needed.
+
+### Changed
+
+- Version `2.2.0` → `2.3.0`.
+- Documentation now distinguishes offline generated output from optional
+  network use during `--llm` generation.
+
 ## 2.2.0 — field-guide patterns
 
 Brings the patterns proven in a real 7-chapter course guide back into the skill.

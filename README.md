@@ -52,6 +52,31 @@ from cli import main
 main()
 ```
 
+## Optional AI enrichment
+
+By default the parser is deterministic and makes no network requests. Add
+`--llm` to enrich concept cards and level explanations through an
+OpenAI-compatible chat-completions API:
+
+```bash
+export RESUME_PDF_LLM_API_KEY="your-key"
+export RESUME_PDF_LLM_MODEL="gpt-4o-mini"                 # optional
+export RESUME_PDF_LLM_BASE_URL="https://api.openai.com/v1" # optional
+python cli.py lectureNotes.md --mode B --llm --output guide.html
+```
+
+`OPENAI_API_KEY`, `OPENAI_MODEL`, and `OPENAI_BASE_URL` also work. Keys are read
+from the environment, never accepted as command-line arguments. Use
+`--llm-max-sections N` to cap cost (default 12), and `--llm-model` or
+`--llm-base-url` to override the environment.
+
+The model returns structured JSON, not HTML. Every section must contain all
+five concept fields, preserve its original heading, and include an exact source
+excerpt. Invalid responses, timeouts, and API errors fall back to that section's
+source text. Only concept cards and levels are enriched: **quiz questions,
+traps, and lab steps always come from the original source.** The generated HTML
+still works completely offline.
+
 ## How to write your source
 
 The parser reads your document as it is. You get the best results when each section has these markers:
@@ -111,8 +136,8 @@ Write a GET route that returns a JSON payload.
 ## What the output guarantees
 
 - **One file.** Inline CSS and inline JS. No CDN, no webfont fetch, no build step.
-- **Offline.** Open it with the network off and everything still works.
-- **Nothing invented.** Every sentence traces to your source.
+- **Offline output.** Open it with the network off and everything still works. Only optional `--llm` generation uses the network.
+- **Source-grounded.** The default path only rearranges source text. Optional AI sections require an exact source excerpt and fall back when validation fails.
 - **Mode A has zero JavaScript** — if a mail client strips `<script>`, it still renders perfectly.
 - **Mode B is null-guarded** — a missing section can never break the whole script.
 - **Feedback explains.** An answered quiz question can show why and the level to revisit.
@@ -128,6 +153,7 @@ Automated checks first:
 ```bash
 python test_pkg.py
 python test_e2e.py
+python test_llm.py
 python cli.py source.md --mode B --output out.html
 python verify.py out.html --mode B
 ```
@@ -145,8 +171,10 @@ Then in a browser:
 
 ```
 skill.json      the spec — point another harness at this
-cli.py          the whole implementation
+cli.py          extraction, parsing and HTML generation
+llm.py          optional validated AI enrichment (stdlib only)
 verify.py       static checker for a generated file (stdlib only)
+test_llm.py     mocked AI provider and validation checks
 __init__.py     package marker
 CHANGELOG.md    version history
 ```

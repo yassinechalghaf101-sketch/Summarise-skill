@@ -1,7 +1,7 @@
 {
   "name": "resume-pdf",
-  "description": "Turn one or more source documents (PDF, DOCX, MD, TXT) into a single self-contained HTML study artefact: a calm concept-card resume (mode A) or an interactive bootcamp (mode B).",
-  "version": "2.2.0",
+  "description": "Turn one or more source documents (PDF, DOCX, MD, TXT) into a single self-contained HTML study artefact: a calm concept-card resume (mode A) or an interactive bootcamp (mode B), with optional validated LLM enrichment.",
+  "version": "2.3.0",
   "harnesses": ["OpenCode", "Claude-Code", "Gemini-CLI", "Cursor", "Any Python-capable AI agent"],
   "license": "MIT",
   "entrypoint": "cli.py",
@@ -34,16 +34,28 @@
       "output": {
         "type": "string",
         "description": "Output path for the HTML file. If omitted, HTML is printed to stdout."
+      },
+      "llm": {
+        "type": "boolean",
+        "default": false,
+        "description": "Optional AI enrichment of concept cards and levels through an OpenAI-compatible API. Quiz, traps and lab remain source-only."
+      },
+      "llm_max_sections": {
+        "type": "integer",
+        "default": 12,
+        "minimum": 0,
+        "description": "Maximum number of sections sent to the model. Zero disables provider calls."
       }
     },
     "required": ["files"]
   },
   "cli": {
-    "command": "python cli.py <file1> [<file2> ...] [--mode A|B] [--output <file.html>]",
+    "command": "python cli.py <file1> [<file2> ...] [--mode A|B] [--output <file.html>] [--llm] [--llm-max-sections N]",
     "examples": [
       "python cli.py lectureNotes.md --mode A --output resume.html",
       "python cli.py slides1.pdf slides2.pdf --mode B --output guide.html",
-      "python cli.py deck.docx --mode B --output bootcamp.html"
+      "python cli.py deck.docx --mode B --output bootcamp.html",
+      "python cli.py lectureNotes.md --mode B --llm --output guide.html"
     ]
   },
   "output_format": {
@@ -56,14 +68,29 @@
     "optional_packages": [],
     "notes": "docx for .docx, pypdf for .pdf. .md and .txt use the standard library only."
   },
+  "llm": {
+    "enabled_by": "--llm",
+    "provider": "OpenAI-compatible chat completions, implemented with Python stdlib",
+    "api_key_environment": ["RESUME_PDF_LLM_API_KEY", "OPENAI_API_KEY"],
+    "model_environment": ["RESUME_PDF_LLM_MODEL", "OPENAI_MODEL"],
+    "base_url_environment": ["RESUME_PDF_LLM_BASE_URL", "OPENAI_BASE_URL"],
+    "default_model": "gpt-4o-mini",
+    "default_base_url": "https://api.openai.com/v1",
+    "default_max_sections": 12,
+    "validation": "JSON object, exact original heading, all five non-empty fields, exact source_excerpt found in the section",
+    "fallback": "Per-section source text on invalid output, timeout or API error",
+    "scope": "Concept cards and levels only; quiz, traps and lab remain source-only",
+    "runtime_network": "None. Only generation with --llm can access the network."
+  },
   "font_policy": {
     "default": "system font stacks (no external requests)",
     "google_fonts": "opt-in only — must include a full system fallback stack",
     "offline_promise": "The output HTML opens and prints correctly with the network disabled."
   },
   "non_negotiables": [
-    "Single self-contained HTML file. No external requests, no build step, no CDN, no webfont fetch.",
-    "Nothing invented. Every sentence in the output traces to the source document.",
+    "Single self-contained HTML file. No external requests at runtime, no build step, no CDN, no webfont fetch.",
+    "Source-grounded content. The default path only rearranges source text. Optional AI enrichment requires validated JSON and an exact source excerpt per section.",
+    "AI enrichment is opt-in with --llm and applies only to concept cards and level prose. Quiz questions, traps and lab steps always use the original corpus.",
     "Mode A: every concept card carries all five fields — ELI5, Analogy, Under the hood, Where it breaks, Teach back.",
     "Mode B: one level per source section, in source order. Never reorder, never merge sections.",
     "Mode B: every widget models a real state transition. If a step can fail, the widget shows the failure.",
@@ -105,7 +132,7 @@
     "resume_pdf_notes_v1": "Teach-back notes typed by the learner"
   },
   "qa_checklist": [
-    "Run test_pkg.py and test_e2e.py; both must pass.",
+    "Run test_pkg.py, test_e2e.py and test_llm.py; all must pass.",
     "Generate a file and run verify.py on it — exit code 0.",
     "Open the output in a browser. Console must show zero errors.",
     "Click every widget in Mode B: Run Pipeline, Reset, drag in the Reorder Sandbox, answer a boss question (why + level link appear), tick a lab box, mark a level done.",

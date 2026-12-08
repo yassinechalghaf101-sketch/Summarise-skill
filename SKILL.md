@@ -8,6 +8,7 @@ Turn lecture notes, slide decks, or PDFs into **one self-contained HTML study ar
 python cli.py lectureNotes.md --mode A --output resume.html
 python cli.py slides.pdf --mode B --output guide.html
 python cli.py deck.docx --mode B --output bootcamp.html   # HTML printed to stdout
+python cli.py lectureNotes.md --mode B --llm --output guide.html  # optional AI enrichment
 ```
 
 ## Step 0 — Intake: ask, don't assume
@@ -48,6 +49,20 @@ The page reads as one continuous field guide, in this order:
 Decorative pieces (`cube`, `ticker`) are `aria-hidden`, freeze under
 `prefers-reduced-motion`, and are hidden in print.
 
+
+## Optional AI enrichment
+
+The default parser is deterministic and offline. `--llm` adds an
+OpenAI-compatible provider between extraction and rendering. It returns
+structured JSON with all five fields, the original heading, and an exact source
+excerpt. Python validates that JSON before rendering; failed sections fall back
+to source text.
+
+Only concept cards and level prose may be AI-enriched. Quiz questions, traps,
+and lab steps always come from the original source. Configure with
+`RESUME_PDF_LLM_API_KEY` (or `OPENAI_API_KEY`), optional model/base-url
+variables, and `--llm-max-sections` (default 12). Never put API keys on the
+command line. Generated HTML remains fully offline.
 
 ## Source Conventions
 
@@ -131,8 +146,8 @@ come from the source, never invented; a missing root is a no-op, not a crash.
 ## Guarantees
 
 - **One file.** Inline CSS and inline JS. No CDN, no webfont fetch, no build step.
-- **Offline.** Open it with the network off — everything still works.
-- **Nothing invented.** Every sentence traces to your source. Widget labels derive from your content.
+- **Offline output.** Open it with the network off — everything still works. Only optional `--llm` generation uses the network.
+- **Source-grounded.** The default path only rearranges source text. Optional AI sections require an exact source excerpt and fall back when validation fails. Widget labels derive from your content.
 - **Mode A has zero JavaScript** — if a mail client strips `<script>`, it still renders perfectly.
 - **Mode B is null-guarded** — a missing section can never break the whole script.
 - **Quiz feedback explains, never punishes** — every answered question can show why and the level to revisit.
@@ -153,12 +168,14 @@ come from the source, never invented; a missing root is a no-op, not a crash.
 
 ```
 skill.json      — the spec (other harnesses point here)
-cli.py          — the whole implementation
+cli.py          — extraction, parsing and HTML generation
+llm.py          — optional validated AI enrichment (stdlib only)
 verify.py       — static checker for a generated file (stdlib only)
 README.md       — install, usage, source conventions
 CHANGELOG.md    — what changed between versions
 test_pkg.py     — unit/self-checks
 test_e2e.py     — end-to-end CLI checks
+test_llm.py     — mocked AI provider and validation checks
 LICENSE         — MIT
 ```
 
@@ -169,6 +186,7 @@ Run the automated checks first:
 ```bash
 python test_pkg.py
 python test_e2e.py
+python test_llm.py
 python cli.py source.md --mode B --output out.html
 python verify.py out.html --mode B
 ```

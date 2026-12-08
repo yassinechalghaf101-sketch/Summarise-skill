@@ -3,7 +3,7 @@
 resume-pdf CLI — harness-agnostic entry point.
 
 Usage:
-  resume-pdf <file1> [<file2> ...] [--mode A|B] [--output <file.html>]
+  resume-pdf <file1> [<file2> ...] [--mode A|B] [--output <file.html>] [--llm]
 
 Modes:
   A - Study résumé: concept cards (ELI5 · Analogy · Under the hood · Where it breaks · Teach back)
@@ -2265,6 +2265,10 @@ def main():
     files = []
     mode = "A"           # default
     output = None        # optional path
+    use_llm = False
+    llm_model = None
+    llm_base_url = None
+    llm_max_sections = 12
     i = 1
 
     while i < len(sys.argv):
@@ -2274,6 +2278,22 @@ def main():
             i += 2
         elif arg == "--output" and i + 1 < len(sys.argv):
             output = sys.argv[i + 1]
+            i += 2
+        elif arg == "--llm":
+            use_llm = True
+            i += 1
+        elif arg == "--llm-model" and i + 1 < len(sys.argv):
+            llm_model = sys.argv[i + 1]
+            i += 2
+        elif arg == "--llm-base-url" and i + 1 < len(sys.argv):
+            llm_base_url = sys.argv[i + 1]
+            i += 2
+        elif arg == "--llm-max-sections" and i + 1 < len(sys.argv):
+            try:
+                llm_max_sections = int(sys.argv[i + 1])
+            except ValueError:
+                print("❌ --llm-max-sections must be an integer.")
+                sys.exit(1)
             i += 2
         elif arg == "--help" or arg == "-h":
             print_usage()
@@ -2312,8 +2332,24 @@ def main():
 
     corpus = "\n\n".join(corpus_parts)
 
+    # Optional AI stage: only concept/level prose is enriched. Quiz, traps and
+    # lab steps always come from the original source corpus.
+    concept_corpus = corpus
+    if use_llm:
+        from llm import OpenAICompatibleProvider, config_from_env, enrich_corpus
+        config = config_from_env(llm_model, llm_base_url, llm_max_sections)
+        if not config["api_key"]:
+            print("❌ --llm requires RESUME_PDF_LLM_API_KEY or OPENAI_API_KEY in the environment.")
+            sys.exit(1)
+        provider = OpenAICompatibleProvider(config)
+        concept_corpus, enriched_count = enrich_corpus(
+            corpus, split_sections, provider, max_sections=config["max_sections"],
+            warn=lambda message: print(message, file=sys.stderr),
+        )
+        print(f"[OK] AI enrichment: {enriched_count} sections using {config['model']}", file=sys.stderr)
+
     # ── Build concept cards ───────────────────────────────────────────
-    cards = build_concept_cards(corpus)
+    cards = build_concept_cards(concept_corpus)
     if not cards:
         print("⚠️  No concept cards could be auto-generated from the corpus.")
         print("   This sometimes happens with very short or heavily formatted sources.")
@@ -2324,7 +2360,7 @@ def main():
     if mode == "A":
         html = MODE_A_HTML.replace("{cards}", cards).replace("{mode}", "A")
     else:
-        levels = build_levels(corpus)
+        levels = build_levels(concept_corpus)
         boss = build_boss_quiz(corpus)
         traps = build_traps(corpus)
         lab = build_lab(corpus)
@@ -2360,9 +2396,17 @@ Modes:
   A - Study resume: concept cards with ELI5, Analogy, Under the hood, Where it breaks, Teach back
   B - Interactive bootcamp: ordered levels with pipeline widgets, quiz, lab checklists
 
+Optional AI enrichment:
+  --llm                    Enrich concept cards and levels through an OpenAI-compatible API
+  --llm-model NAME         Override RESUME_PDF_LLM_MODEL / OPENAI_MODEL
+  --llm-base-url URL       Override RESUME_PDF_LLM_BASE_URL / OPENAI_BASE_URL
+  --llm-max-sections N     Maximum sections to send to the model (default: 12)
+  API keys are read only from RESUME_PDF_LLM_API_KEY or OPENAI_API_KEY.
+
 Examples:
   resume-pdf lectureNotes.md --mode A --output resume.html
-  resume-pdf slides1.pptx slides2.pdf --mode B --output guide.html
+  resume-pdf slides1.pdf slides2.pdf --mode B --output guide.html
+  resume-pdf lectureNotes.md --mode B --llm --output guide.html
   resume-pdf --help
 
 If --output is omitted, HTML is printed to stdout.
