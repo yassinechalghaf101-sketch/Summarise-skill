@@ -30,10 +30,13 @@ then the agent runs the CLI (or hand-builds when the request is unusual).
 ## Install
 
 ```bash
-pip install python-docx pypdf
+cd resume-pdf-harness
+pip install -e .
 ```
 
-Nothing else. `python-docx` reads `.docx`, `pypdf` reads `.pdf`, `.md` and `.txt` use the standard library.
+That installs the `resume-pdf` command plus its two readers (`python-docx`, `pypdf`); `.md` and `.txt` use the standard library. On a machine without network, add `--no-build-isolation`.
+
+If the shell cannot find `resume-pdf` afterwards, add the folder pip prints (`…\Python\Scripts` on Windows) to PATH, or keep using `python cli.py …` from this folder.
 
 **Note:** PowerPoint (`.pptx`) and RTF (`.rtf`) are not supported. Convert to PDF or TXT/Markdown first. Unsupported extensions and unknown CLI options fail with clear errors instead of being silently accepted.
 
@@ -42,10 +45,13 @@ Long sections are split into ordered chunks with continuation headings rather th
 ## Use
 
 ```bash
-python cli.py lectureNotes.md --mode A --output resume.html
-python cli.py slides1.pdf slides2.pdf --mode B --output guide.html
-python cli.py deck.docx --mode B --output bootcamp.html   # HTML printed to stdout
+resume-pdf lectureNotes.md --mode A --output resume.html
+resume-pdf slides1.pdf slides2.pdf --mode B --output guide.html
+resume-pdf deck.docx --mode B --output bootcamp.html
+resume-pdf --inspect lectureNotes.md
 ```
+
+`--output` must end in `.html` or `.htm`; omit it to print the page to stdout.
 
 Or import it:
 
@@ -53,6 +59,26 @@ Or import it:
 from cli import main
 main()
 ```
+
+## Debug a run
+
+`resume-pdf --inspect source.md` parses without writing HTML and prints what
+was found:
+
+```
+files: notes.md
+sections: 2
+  - Event Loop (352 chars)
+  - Middleware (287 chars)
+cards: 2   levels: 2
+quiz: 2 questions (1 graded, 1 self-assessment)
+traps: 0   lab: 3
+```
+
+`quiz: 0` means no `Question N:` block with lettered options was found.
+`(untitled)` means the section needs a heading. Errors print `ERROR:` to
+stderr and exit 1; `WARN:` lines never stop the build. Use this instead of
+opening the generated HTML to check a run.
 
 ## Optional AI enrichment
 

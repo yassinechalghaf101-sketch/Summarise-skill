@@ -1,4 +1,6 @@
 """Regression checks for verify.py. Uses no network."""
+import contextlib
+import io
 import os
 import shutil
 import sys
@@ -50,6 +52,13 @@ with tempfile.TemporaryDirectory() as tmp:
     if shutil.which("node"):
         check("invalid JS rejected by node", result(render(script="const = ;")) == 1)
         check("valid JS passes node", result(render()) == 0)
+
+    quiet = io.StringIO()
+    with contextlib.redirect_stdout(quiet), contextlib.redirect_stderr(quiet):
+        missing_code = verify.main(["verify.py", os.path.join(tmp, "missing.html")])
+        no_mode_code = verify.main(["verify.py", path, "--mode"])
+    check("missing file returns 1 with ERROR", missing_code == 1 and "ERROR:" in quiet.getvalue())
+    check("--mode without value returns 1", no_mode_code == 1)
 
 print()
 if FAILURES:

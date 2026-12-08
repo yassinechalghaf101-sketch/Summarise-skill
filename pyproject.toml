@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "resume-pdf"
+dynamic = ["version"]
+description = "Turn PDF, DOCX, MD or TXT sources into one self-contained HTML study artefact."
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = ["python-docx", "pypdf"]
+
+[project.scripts]
+resume-pdf = "cli:main"
+
+[tool.setuptools]
+py-modules = ["cli", "llm", "verify"]
+
+[tool.setuptools.dynamic]
+version = {attr = "cli.__version__"}

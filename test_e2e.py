@@ -125,6 +125,54 @@ with tempfile.TemporaryDirectory() as tmp:
     check("no leftover placeholders", not re.search(r"\{[a-z_]+\}", html_b))
     check("balanced divs", html_b.count("<div") == html_b.count("</div>"))
 
+    def call(*args, codepage=None):
+        env = dict(os.environ)
+        if codepage:
+            env["PYTHONIOENCODING"] = codepage
+        r = subprocess.run([sys.executable, CLI, *args], capture_output=True, env=env)
+        return r, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
+
+    print("\nerror reporting")
+    r, out, err = call("nope.md", codepage="cp1252")
+    check("missing file reports ERROR", r.returncode == 1 and "ERROR:" in err)
+    check("missing file has no traceback", "Traceback" not in err and "UnicodeEncodeError" not in err)
+    r, out, err = call(src, "--mode", "Q", codepage="cp1252")
+    check("invalid mode reports ERROR", r.returncode == 1 and "ERROR:" in err)
+    check("invalid mode has no traceback", "Traceback" not in err and "UnicodeEncodeError" not in err)
+    bad_out = os.path.join(tmp, "guide.pptx")
+    r, out, err = call(src, "--output", bad_out)
+    check("non-HTML output rejected", r.returncode == 1 and "ERROR:" in err)
+    check("rejected output creates no file", not os.path.exists(bad_out))
+    r, out, err = call("--inspect", src, "--output", os.path.join(tmp, "both.html"))
+    check("inspect rejects --output", r.returncode == 1 and "ERROR:" in err)
+
+    print("\nversion and lowercase mode")
+    r, out, err = call("--version")
+    check("--version prints a version", r.returncode == 0 and out.startswith("resume-pdf 2."))
+    lower_out = os.path.join(tmp, "lower.html")
+    r, out, err = call(src, "--mode", "b", "--output", lower_out)
+    check("lowercase mode accepted", r.returncode == 0 and os.path.exists(lower_out))
+    check("success line names the mode", "(mode B)" in out)
+
+    print("\ninspect")
+    r, out, err = call("--inspect", src)
+    check("inspect exits 0", r.returncode == 0)
+    check("inspect counts sections", "sections: 2" in out)
+    check("inspect counts cards and levels", "cards: 2   levels: 2" in out)
+    check("inspect counts graded quiz", "quiz: 1 questions (1 graded, 0 self-assessment)" in out)
+    check("inspect counts traps and lab", "traps: 1   lab: 4" in out)
+    check("inspect prints no HTML", "<!DOCTYPE" not in out)
+
+    print("\nempty sources")
+    empty = os.path.join(tmp, "empty.md")
+    with open(empty, "w", encoding="utf-8") as f:
+        f.write("   \n\n")
+    r, out, err = call(empty)
+    check("all-empty input fails", r.returncode == 1 and "no text could be extracted" in err)
+    mixed_out = os.path.join(tmp, "mixed.html")
+    r, out, err = call(empty, src, "--mode", "A", "--output", mixed_out)
+    check("empty file is skipped with a warning", r.returncode == 0 and "WARN:" in err and os.path.exists(mixed_out))
+
 print()
 if failures:
     print(f"{len(failures)} FAILURE(S): " + ", ".join(failures))

@@ -5,11 +5,20 @@ Turn lecture notes, slide decks, or PDFs into **one self-contained HTML study ar
 ## Quick Start
 
 ```bash
-python cli.py lectureNotes.md --mode A --output resume.html
-python cli.py slides.pdf --mode B --output guide.html
-python cli.py deck.docx --mode B --output bootcamp.html   # HTML printed to stdout
-python cli.py lectureNotes.md --mode B --llm --output guide.html  # optional AI enrichment
+# once, from the folder containing cli.py
+pip install -e .
+
+resume-pdf lectureNotes.md --mode A --output resume.html
+resume-pdf slides.pdf --mode B --output guide.html
+resume-pdf deck.docx --mode B --output bootcamp.html
+resume-pdf --inspect lectureNotes.md          # what the parser found, no file
+resume-pdf lectureNotes.md --mode B --llm --output guide.html  # optional AI
 ```
+
+Without the install, `python cli.py …` works from that same folder. `--output`
+must end in `.html`/`.htm`; omit it to print to stdout. Debug with
+`--inspect` (sections, cards, levels, quiz, traps, lab) instead of reading the
+generated page.
 
 ## Step 0 — Intake: ask, don't assume
 

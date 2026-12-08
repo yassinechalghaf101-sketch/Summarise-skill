@@ -1,5 +1,40 @@
 # Changelog
 
+## 2.6.0 — usable errors, a named command, visible parsing
+
+### Fixed
+
+- **Error paths crashed on Windows.** Messages used characters a cp1252
+  console cannot encode, so every validation error (`File not found`,
+  `Invalid mode`, unknown option, bad limit, extraction failure) ended in a
+  `UnicodeEncodeError` traceback. `stdout`/`stderr` are now UTF-8 with
+  replacement, and status lines use `ERROR:` / `WARN:` / `OK`.
+- **`--output` accepted any extension**, silently writing HTML into files such
+  as `guide.pptx`. Only `.html` and `.htm` are accepted now.
+- **Empty extraction produced a plausible page.** A scanned or image-only PDF
+  is reported with a `WARN:` and skipped; if every source is empty the run
+  fails with exit 1 instead of writing a hollow page.
+- **`verify.py` raised `FileNotFoundError`** for a missing file; it now prints
+  `ERROR: cannot read …` and exits 1. A `--mode` with no value is also caught.
+
+### Added
+
+- **`--inspect`** parses without writing HTML and reports files, sections
+  (with sizes), cards, levels, graded/self-assessment question counts, traps
+  and lab steps. This is the supported way to debug a run without reading the
+  generated page.
+- **`resume-pdf` command** via `pyproject.toml` and `pip install -e .`;
+  `python cli.py` remains the fallback. The version comes from
+  `cli.__version__`, and a test keeps it in sync with `skill.json`.
+- **`--version`**, and `--mode` now accepts lowercase.
+- Success output names the mode.
+
+### Changed
+
+- `README.md`, `SKILL.md` and `skill.json` document the install, `--inspect`,
+  the output-extension rule and the empty-source behaviour.
+- Version `2.5.0` → `2.6.0`.
+
 ## 2.5.0 — parsing accuracy and real interactions
 
 ### Fixed

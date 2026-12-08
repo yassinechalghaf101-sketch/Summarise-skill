@@ -19,6 +19,7 @@ from cli import (
     split_sections,
     MODE_A_HTML,
     MODE_B_HTML,
+    __version__,
 )
 
 FAILURES = []
@@ -168,6 +169,7 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "skill.json")
 check("skill.json is valid JSON", True)
 check("skill.json names both modes", spec["mode_a"] and spec["mode_b"])
 check("skill.json documents the CLI", "cli" in spec)
+check("cli version matches skill.json", spec["version"] == __version__)
 
 print()
 if FAILURES:

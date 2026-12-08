@@ -129,7 +129,14 @@ def check_javascript(parser):
         temp_path.unlink(missing_ok=True)
 
 
+def _force_utf8():
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main(argv):
+    _force_utf8()
     if len(argv) < 2 or argv[1] in ("-h", "--help"):
         print(__doc__.strip())
         return 0
@@ -138,12 +145,20 @@ def main(argv):
     mode = "B"
     skip_js = "--skip-js" in argv
     if "--mode" in argv:
-        mode = argv[argv.index("--mode") + 1].upper()
+        index = argv.index("--mode")
+        if index + 1 >= len(argv):
+            print("ERROR: --mode requires a value.")
+            return 1
+        mode = argv[index + 1].upper()
     if mode not in ("A", "B"):
         print("FAIL mode must be A or B")
         return 1
 
-    src = Path(path).read_text(encoding="utf-8")
+    try:
+        src = Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"ERROR: cannot read {path}: {exc.strerror or exc}")
+        return 1
     problems = []
 
     parser = Structure()

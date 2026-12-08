@@ -1,7 +1,7 @@
 {
   "name": "resume-pdf",
   "description": "Turn one or more source documents (PDF, DOCX, MD, TXT) into a single self-contained HTML study artefact: a calm concept-card resume (mode A) or an interactive bootcamp (mode B), with optional validated LLM enrichment.",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "harnesses": ["OpenCode", "Claude-Code", "Gemini-CLI", "Cursor", "Any Python-capable AI agent"],
   "license": "MIT",
   "entrypoint": "cli.py",
@@ -33,7 +33,12 @@
       },
       "output": {
         "type": "string",
-        "description": "Output path for the HTML file. If omitted, HTML is printed to stdout."
+        "description": "Output path for the HTML file; must end in .html or .htm. If omitted, HTML is printed to stdout."
+      },
+      "inspect": {
+        "type": "boolean",
+        "default": false,
+        "description": "Parse and print sections, cards, levels, quiz, traps and lab counts without writing HTML."
       },
       "llm": {
         "type": "boolean",
@@ -50,17 +55,18 @@
     "required": ["files"]
   },
   "cli": {
-    "command": "python cli.py <file1> [<file2> ...] [--mode A|B] [--output <file.html>] [--llm] [--llm-max-sections N]",
+    "command": "resume-pdf <file1> [<file2> ...] [--mode A|B] [--output <file.html>] [--inspect] [--llm] [--llm-max-sections N]",
+    "install": "pip install -e . (from the folder containing cli.py); python cli.py remains the fallback",
     "examples": [
-      "python cli.py lectureNotes.md --mode A --output resume.html",
-      "python cli.py slides1.pdf slides2.pdf --mode B --output guide.html",
-      "python cli.py deck.docx --mode B --output bootcamp.html",
-      "python cli.py lectureNotes.md --mode B --llm --output guide.html"
+      "resume-pdf lectureNotes.md --mode A --output resume.html",
+      "resume-pdf slides1.pdf slides2.pdf --mode B --output guide.html",
+      "resume-pdf --inspect lectureNotes.md",
+      "resume-pdf lectureNotes.md --mode B --llm --output guide.html"
     ]
   },
   "output_format": {
     "type": "string",
-    "description": "One self-contained HTML file. Opens offline, prints cleanly, no external requests, no build step."
+    "description": "One self-contained HTML file. Opens offline, prints cleanly, no external requests, no build step. --output accepts only .html or .htm."
   },
   "dependencies": {
     "python": "3.8+",
@@ -143,6 +149,7 @@
   "qa_checklist": [
     "Run test_pkg.py, test_e2e.py, test_llm.py, test_verify.py and test_formats.py; all must pass.",
     "Optionally run test_browser.py with Playwright installed; it skips cleanly otherwise.",
+    "Run resume-pdf --inspect on a real source; the counts must match what the source contains.",
     "Generate a file and run verify.py on it — exit code 0.",
     "Open the output in a browser. Console must show zero errors.",
     "Click every widget in Mode B: Run Pipeline, Reset, reorder with drag or the arrow buttons, answer a boss question (why + level link appear), tick a lab box, mark a level done.",
