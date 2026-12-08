@@ -35,13 +35,15 @@ pip install python-docx pypdf
 
 Nothing else. `python-docx` reads `.docx`, `pypdf` reads `.pdf`, `.md` and `.txt` use the standard library.
 
-**Note:** PowerPoint (`.pptx`) is not supported — the examples showing `.pptx` were illustrative. Convert to PDF first.
+**Note:** PowerPoint (`.pptx`) and RTF (`.rtf`) are not supported. Convert to PDF or TXT/Markdown first. Unsupported extensions and unknown CLI options fail with clear errors instead of being silently accepted.
+
+Long sections are split into ordered chunks with continuation headings rather than discarded. Chunking prefers paragraph, line, and word boundaries, and also handles an individual oversized paragraph.
 
 ## Use
 
 ```bash
 python cli.py lectureNotes.md --mode A --output resume.html
-python cli.py slides1.pptx slides2.pdf --mode B --output guide.html
+python cli.py slides1.pdf slides2.pdf --mode B --output guide.html
 python cli.py deck.docx --mode B --output bootcamp.html   # HTML printed to stdout
 ```
 
@@ -68,7 +70,9 @@ python cli.py lectureNotes.md --mode B --llm --output guide.html
 `OPENAI_API_KEY`, `OPENAI_MODEL`, and `OPENAI_BASE_URL` also work. Keys are read
 from the environment, never accepted as command-line arguments. Use
 `--llm-max-sections N` to cap cost (default 12), and `--llm-model` or
-`--llm-base-url` to override the environment.
+`--llm-base-url` to override the environment. Source sections are sent to that
+endpoint; use a local or institution-approved provider for confidential course
+material, and only use a base URL you trust with your API key.
 
 The model returns structured JSON, not HTML. Every section must contain all
 five concept fields, preserve its original heading, and include an exact source
@@ -154,9 +158,12 @@ Automated checks first:
 python test_pkg.py
 python test_e2e.py
 python test_llm.py
+python test_verify.py
 python cli.py source.md --mode B --output out.html
 python verify.py out.html --mode B
 ```
+
+`verify.py` checks structure, duplicate IDs, placeholders, automatic external resources, CSS/JS network calls, and inline JavaScript syntax when Node.js is available. External hyperlinks are allowed. `--skip-js` disables syntax checking. It does not replace browser interaction tests.
 
 Then in a browser:
 
@@ -173,8 +180,9 @@ Then in a browser:
 skill.json      the spec — point another harness at this
 cli.py          extraction, parsing and HTML generation
 llm.py          optional validated AI enrichment (stdlib only)
-verify.py       static checker for a generated file (stdlib only)
+verify.py       static/offline checker plus optional Node.js syntax validation
 test_llm.py     mocked AI provider and validation checks
+test_verify.py  verifier regression checks
 __init__.py     package marker
 CHANGELOG.md    version history
 ```

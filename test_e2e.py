@@ -78,6 +78,17 @@ with tempfile.TemporaryDirectory() as tmp:
     print("CLI")
     check("--help exits 0", subprocess.run([sys.executable, CLI, "--help"], capture_output=True).returncode == 0)
     check("missing file exits 1", subprocess.run([sys.executable, CLI, "nope.md"], capture_output=True).returncode == 1)
+    check("unknown option exits 1", subprocess.run([sys.executable, CLI, src, "--mod", "B"], capture_output=True).returncode == 1)
+    check("missing option value exits 1", subprocess.run([sys.executable, CLI, src, "--mode"], capture_output=True).returncode == 1)
+    check("negative LLM limit exits 1", subprocess.run([sys.executable, CLI, src, "--llm-max-sections", "-1"], capture_output=True).returncode == 1)
+    rtf = os.path.join(tmp, "notes.rtf")
+    with open(rtf, "w", encoding="utf-8") as f:
+        f.write(r"{\rtf1\ansi Not plain text}")
+    check("RTF is explicitly rejected", subprocess.run([sys.executable, CLI, rtf], capture_output=True).returncode == 1)
+    unknown = os.path.join(tmp, "notes.xyz")
+    with open(unknown, "w", encoding="utf-8") as f:
+        f.write("plain text")
+    check("unsupported extension is rejected", subprocess.run([sys.executable, CLI, unknown], capture_output=True).returncode == 1)
     run(src, "--mode", "A", "--output", out_a)
     check("mode A writes a file", os.path.exists(out_a))
     run(src, "--mode", "B", "--output", out_b)

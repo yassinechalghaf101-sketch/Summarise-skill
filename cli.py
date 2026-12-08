@@ -11,7 +11,7 @@ Modes:
 
 Examples:
   resume-pdf lectureNotes.md --mode A --output resume.html
-  resume-pdf slides1.pptx slides2.pdf --mode B --output guide.html
+  resume-pdf slides1.pdf slides2.pdf --mode B --output guide.html
   resume-pdf --help
 """
 
@@ -108,14 +108,10 @@ def extract_text(path):
         return docx_text(path), "DOCX"
     elif ext == ".pdf":
         return pdf_text(path), "PDF"
-    elif ext in (".txt", ".md", ".rtf"):
+    elif ext in (".txt", ".md"):
         return txt_text(path), "TXT/MD"
     else:
-        # Try as TXT
-        try:
-            return txt_text(path), "TXT"
-        except Exception:
-            raise ValueError(f"Unsupported format: {ext}")
+        raise ValueError(f"Unsupported format '{ext or '(none)'}'. Supported: .pdf, .docx, .md, .txt")
 
 
 # ── Concept card generation ─────────────────────────────────────────────
@@ -212,6 +208,50 @@ def split_sections(corpus_text):
     return sections
 
 
+def chunk_text(text, max_chars=6000):
+    """Split text without dropping content, preferring paragraph/line boundaries."""
+    if max_chars < 100:
+        raise ValueError("max_chars must be at least 100")
+    if len(text) <= max_chars:
+        return [text]
+
+    chunks = []
+    current = ""
+    for paragraph in text.split("\n\n"):
+        candidate = paragraph if not current else current + "\n\n" + paragraph
+        if len(candidate) <= max_chars:
+            current = candidate
+            continue
+        if current:
+            chunks.append(current)
+            current = ""
+        while len(paragraph) > max_chars:
+            cut = paragraph.rfind("\n", 0, max_chars + 1)
+            if cut < max_chars // 2:
+                cut = paragraph.rfind(" ", 0, max_chars + 1)
+            if cut < max_chars // 2:
+                cut = max_chars
+            chunks.append(paragraph[:cut])
+            paragraph = paragraph[cut:].lstrip(" \n")
+        current = paragraph
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def iter_section_chunks(corpus_text, max_chars=6000, strip_questions=False):
+    """Yield ordered section chunks, retaining the parent heading when split."""
+    for heading, body in split_sections(corpus_text):
+        if strip_questions:
+            body = strip_question_blocks(body)
+        chunks = chunk_text(body, max_chars)
+        for index, chunk in enumerate(chunks, 1):
+            title = heading
+            if len(chunks) > 1:
+                title = f"{heading or 'Section'} (part {index}/{len(chunks)})"
+            yield title, chunk
+
+
 def build_concept_cards(corpus_text):
     """Build concept cards HTML from the full corpus.
 
@@ -221,8 +261,8 @@ def build_concept_cards(corpus_text):
     """
     cards_html = []
 
-    for title, body in split_sections(corpus_text):
-        if len(body) < 30 or len(body) > 5000:
+    for title, body in iter_section_chunks(corpus_text, max_chars=5000):
+        if len(body) < 30:
             continue
 
         fields, _ = parse_fields_from_brief(body)
@@ -266,12 +306,7 @@ def build_levels(corpus_text):
     levels_html = []
     level_num = 0
 
-    for heading, section in split_sections(corpus_text):
-        if len(section) < 50 or len(section) > 8000:
-            continue
-
-        # Question blocks belong to the boss quiz, not to a level
-        section = strip_question_blocks(section)
+    for heading, section in iter_section_chunks(corpus_text, max_chars=6000, strip_questions=True):
         if len(section) < 50:
             continue
 
@@ -283,9 +318,9 @@ def build_levels(corpus_text):
                 continue
             lead = paragraphs[0]
             fields = {
-                "eli5": lead[:400] + ("..." if len(lead) > 400 else ""),
+                "eli5": lead,
                 "analogy": "",
-                "under_hood": paragraphs[1][:400] if len(paragraphs) > 1 else "",
+                "under_hood": paragraphs[1] if len(paragraphs) > 1 else "",
                 "where_breaks": "",
                 "teach_back": "",
             }
@@ -892,7 +927,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
 
     .level h2 { font-size: clamp(28px, 4vw, 38px); font-weight: 600; word-break: break-word; overflow-wrap: anywhere; }
 
-    .level .lede { font-size: 16px; color: var(--soft); max-width: 560px; margin: 12px 0 20px; line-height: 1.55; }
+    .level .lede { font-size: 16px; color: var(--soft); max-width: 560px; margin: 12px 0 20px; line-height: 1.55; overflow-wrap: anywhere; }
 
     .card {
       background: var(--card);
@@ -2158,9 +2193,12 @@ MODE_B_HTML = '''<!DOCTYPE html>
       const feedback = document.getElementById("stepperFeedback" + level);
       if (!stepper || stepper.dataset.running === "1") return;
       stepper.dataset.running = "1";
+      const generation = String(Number(stepper.dataset.generation || "0") + 1);
+      stepper.dataset.generation = generation;
       const steps = stepper.querySelectorAll(".step");
       let i = 0;
       function runNext() {
+        if (stepper.dataset.generation !== generation) return;
         if (i >= steps.length) {
           if (feedback) {
             feedback.className = "feedback show ok";
@@ -2172,6 +2210,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
         steps.forEach((s, idx) => s.classList.toggle("on", idx === i));
         steps[i].classList.add("on");
         sleep(800).then(() => {
+          if (stepper.dataset.generation !== generation) return;
           steps[i].classList.add("done");
           i++;
           runNext();
@@ -2184,6 +2223,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
       const feedback = document.getElementById("stepperFeedback" + level);
       if (!stepper) return;
       stepper.dataset.running = "0";
+      stepper.dataset.generation = String(Number(stepper.dataset.generation || "0") + 1);
       stepper.querySelectorAll(".step").forEach((s) => s.classList.remove("on", "done"));
       if (feedback) {
         feedback.className = "feedback";
@@ -2295,11 +2335,15 @@ def main():
                 print("❌ --llm-max-sections must be an integer.")
                 sys.exit(1)
             i += 2
+        elif arg in ("--mode", "--output", "--llm-model", "--llm-base-url", "--llm-max-sections"):
+            print(f"❌ {arg} requires a value.")
+            sys.exit(1)
         elif arg == "--help" or arg == "-h":
             print_usage()
             sys.exit(0)
         elif arg.startswith("--"):
-            i += 1  # skip unknown flag
+            print(f"❌ Unknown option: {arg}")
+            sys.exit(1)
         else:
             files.append(arg)
             i += 1
@@ -2312,6 +2356,9 @@ def main():
 
     if mode not in ("A", "B"):
         print(f"❌ Invalid mode '{mode}'. Use A or B.")
+        sys.exit(1)
+    if llm_max_sections < 0:
+        print("❌ --llm-max-sections must be zero or greater.")
         sys.exit(1)
 
     # ── Extract text from all files ───────────────────────────────────

@@ -1,7 +1,7 @@
 {
   "name": "resume-pdf",
   "description": "Turn one or more source documents (PDF, DOCX, MD, TXT) into a single self-contained HTML study artefact: a calm concept-card resume (mode A) or an interactive bootcamp (mode B), with optional validated LLM enrichment.",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "harnesses": ["OpenCode", "Claude-Code", "Gemini-CLI", "Cursor", "Any Python-capable AI agent"],
   "license": "MIT",
   "entrypoint": "cli.py",
@@ -80,7 +80,14 @@
     "validation": "JSON object, exact original heading, all five non-empty fields, exact source_excerpt found in the section",
     "fallback": "Per-section source text on invalid output, timeout or API error",
     "scope": "Concept cards and levels only; quiz, traps and lab remain source-only",
-    "runtime_network": "None. Only generation with --llm can access the network."
+    "runtime_network": "None. Only generation with --llm can access the network.",
+    "privacy": "Source sections are sent to the configured endpoint. Use a local or institution-approved provider for confidential material and only trusted base URLs."
+  },
+  "verification": {
+    "command": "python verify.py output.html [--mode A|B] [--skip-js]",
+    "checks": ["HTML structure", "duplicate ids", "placeholders", "automatic external resources", "CSS/JS network calls", "inline JavaScript syntax when Node.js is available"],
+    "external_hyperlinks": "Allowed; only automatic resource requests are rejected",
+    "not_covered": "Browser execution and interaction tests remain separate"
   },
   "font_policy": {
     "default": "system font stacks (no external requests)",
@@ -90,6 +97,8 @@
   "non_negotiables": [
     "Single self-contained HTML file. No external requests at runtime, no build step, no CDN, no webfont fetch.",
     "Source-grounded content. The default path only rearranges source text. Optional AI enrichment requires validated JSON and an exact source excerpt per section.",
+    "No long-section content loss. Sections above the chunk limit are split into ordered chunks with continuation headings rather than discarded.",
+    "Unsupported formats, unknown options, missing option values and invalid limits fail with clear errors.",
     "AI enrichment is opt-in with --llm and applies only to concept cards and level prose. Quiz questions, traps and lab steps always use the original corpus.",
     "Mode A: every concept card carries all five fields — ELI5, Analogy, Under the hood, Where it breaks, Teach back.",
     "Mode B: one level per source section, in source order. Never reorder, never merge sections.",
@@ -132,7 +141,7 @@
     "resume_pdf_notes_v1": "Teach-back notes typed by the learner"
   },
   "qa_checklist": [
-    "Run test_pkg.py, test_e2e.py and test_llm.py; all must pass.",
+    "Run test_pkg.py, test_e2e.py, test_llm.py and test_verify.py; all must pass.",
     "Generate a file and run verify.py on it — exit code 0.",
     "Open the output in a browser. Console must show zero errors.",
     "Click every widget in Mode B: Run Pipeline, Reset, drag in the Reorder Sandbox, answer a boss question (why + level link appear), tick a lab box, mark a level done.",

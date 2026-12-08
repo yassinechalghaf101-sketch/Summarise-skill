@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.4.0 — parsing and verification hardening
+
+### Fixed
+
+- **Long-section data loss.** Sections are split into ordered, bounded chunks
+  with continuation headings instead of discarded. Oversized paragraphs are
+  handled, and fallback level prose is no longer truncated to 400 characters.
+- **Pipeline reset race.** A generation token invalidates pending stepper
+  callbacks on Reset, preventing stale animation and completion feedback.
+- **Misleading RTF support.** `.rtf` is now explicitly rejected and removed from
+  the supported-format documentation.
+- **Silent CLI input errors.** Unknown options, missing option values,
+  unsupported extensions, and negative LLM limits now fail with clear errors.
+- **Documentation.** Removed the remaining `.pptx` usage example.
+- **Mobile extraction overflow.** Long unbroken PDF/DOCX text now wraps inside level introductions instead of widening the page.
+
+### Changed
+
+- **`verify.py`** now separates HTML structure, duplicate-id/placeholder,
+  offline-resource, CSS/JS network, and JavaScript syntax checks. External
+  hyperlinks are allowed; automatic resources are not. Node.js is used when
+  available, with `--skip-js` as an override.
+- Added `test_verify.py` and regression coverage for every fix above.
+- Version `2.3.0` → `2.4.0`.
+
 ## 2.3.0 — optional validated AI enrichment
 
 ### Added

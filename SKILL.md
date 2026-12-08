@@ -62,7 +62,9 @@ Only concept cards and level prose may be AI-enriched. Quiz questions, traps,
 and lab steps always come from the original source. Configure with
 `RESUME_PDF_LLM_API_KEY` (or `OPENAI_API_KEY`), optional model/base-url
 variables, and `--llm-max-sections` (default 12). Never put API keys on the
-command line. Generated HTML remains fully offline.
+command line. Source sections leave the machine when a remote provider is used;
+confidential material requires a local or institution-approved endpoint, and the
+base URL must be trusted with the API key. Generated HTML remains fully offline.
 
 ## Source Conventions
 
@@ -162,7 +164,11 @@ come from the source, never invented; a missing root is a no-op, not a crash.
 |-----------|---------|
 | `.pdf` | `pypdf` |
 | `.docx` | `python-docx` (text boxes/shapes included) |
-| `.md`, `.txt`, `.rtf` | stdlib |
+| `.md`, `.txt` | stdlib |
+
+RTF and PowerPoint are not supported and are rejected with a clear error.
+Convert them to TXT/Markdown or PDF first. Long sections are split into ordered
+chunks with continuation headings instead of being silently discarded.
 
 ## Files
 
@@ -170,12 +176,13 @@ come from the source, never invented; a missing root is a no-op, not a crash.
 skill.json      — the spec (other harnesses point here)
 cli.py          — extraction, parsing and HTML generation
 llm.py          — optional validated AI enrichment (stdlib only)
-verify.py       — static checker for a generated file (stdlib only)
+verify.py       — static/offline checker plus optional Node.js syntax validation
 README.md       — install, usage, source conventions
 CHANGELOG.md    — what changed between versions
 test_pkg.py     — unit/self-checks
 test_e2e.py     — end-to-end CLI checks
 test_llm.py     — mocked AI provider and validation checks
+test_verify.py  — verifier regression checks
 LICENSE         — MIT
 ```
 
@@ -187,13 +194,17 @@ Run the automated checks first:
 python test_pkg.py
 python test_e2e.py
 python test_llm.py
+python test_verify.py
 python cli.py source.md --mode B --output out.html
 python verify.py out.html --mode B
 ```
 
-`verify.py` fails on unclosed tags, duplicate ids, external requests,
-unreplaced placeholders, a missing script/levels, and a question with more
-than one correct answer.
+`verify.py` fails on unclosed tags, duplicate ids, unreplaced placeholders,
+missing script/levels, automatic external resources, CSS/JS network calls, and
+questions with multiple correct answers. Ordinary external hyperlinks are
+allowed. When Node.js is installed it also runs `node --check` on inline
+JavaScript; `--skip-js` disables that check. It does not execute the page, so
+browser interaction testing remains a separate step.
 
 Then in a browser:
 

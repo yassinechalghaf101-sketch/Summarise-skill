@@ -13,6 +13,8 @@ from cli import (
     build_traps,
     build_lab,
     build_levels,
+    chunk_text,
+    iter_section_chunks,
     parse_fields_from_brief,
     MODE_A_HTML,
     MODE_B_HTML,
@@ -97,6 +99,21 @@ check("traps section built from explicit markers", 'id="traps"' in traps and "bo
 check("lab steps extracted", lab.count('type="checkbox"') == 4)
 check("quiz block did not become a level", "app.use(express.json()) do?" not in levels)
 
+print("\nlong-section preservation")
+LONG_BODY = "ELI5: " + ("database normalisation removes redundancy " * 350) + "finalmarker"
+LONG_CORPUS = "# Long Chapter\n\n" + LONG_BODY
+chunks = chunk_text(LONG_BODY, max_chars=1000)
+check("long text split into bounded chunks", len(chunks) > 1 and all(len(c) <= 1000 for c in chunks))
+check("chunking preserves all words", " ".join(" ".join(chunks).split()) == " ".join(LONG_BODY.split()))
+check("section chunks retain order", len(list(iter_section_chunks(LONG_CORPUS, max_chars=1000))) == len(chunks))
+long_levels = build_levels(LONG_CORPUS)
+long_cards = build_concept_cards(LONG_CORPUS)
+check("long section becomes multiple levels", long_levels.count('data-level="1"') >= 2)
+check("long level retains final content", "finalmarker" in long_levels)
+check("long section becomes multiple concept cards", long_cards.count("concept-card") >= 2)
+check("long card retains final content", "finalmarker" in long_cards)
+check("continuation keeps parent heading", "Long Chapter (part 2/" in long_levels)
+
 print("\nMode A output")
 html_a = MODE_A_HTML.replace("{cards}", cards).replace("{mode}", "A")
 check("no leftover placeholders", not re.search(r"\{(cards|mode)\}", html_a))
@@ -125,6 +142,8 @@ present = set(re.findall(r'id="([A-Za-z0-9_-]+)"', html_b))
 runtime = {"reorder" + str(i) + "Feedback" for i in range(1, 20)}
 missing = sorted(referenced - present - runtime)
 check("every JS-referenced id exists in the HTML", not missing)
+check("stepper reset invalidates pending callbacks", "dataset.generation" in script)
+check("long extracted prose wraps on mobile", ".level .lede" in html_b and "overflow-wrap: anywhere" in html_b)
 
 print("\nspec + package")
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "skill.json"), encoding="utf-8") as f:
