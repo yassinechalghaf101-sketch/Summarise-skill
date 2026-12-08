@@ -159,16 +159,19 @@ python test_pkg.py
 python test_e2e.py
 python test_llm.py
 python test_verify.py
+python test_formats.py
 python cli.py source.md --mode B --output out.html
 python verify.py out.html --mode B
 ```
+
+`test_formats.py` runs real PDF and DOCX fixtures from `fixtures/` through extraction and generation. `test_browser.py` is optional: install Playwright and Chromium to check reorder, quiz scoring, stepper reset and 390 px layout in a real browser; it skips cleanly otherwise.
 
 `verify.py` checks structure, duplicate IDs, placeholders, automatic external resources, CSS/JS network calls, and inline JavaScript syntax when Node.js is available. External hyperlinks are allowed. `--skip-js` disables syntax checking. It does not replace browser interaction tests.
 
 Then in a browser:
 
 1. Console shows zero errors.
-2. Click every widget in mode B: Run Pipeline, Reset, drag in the Reorder Sandbox, answer a boss question (why + level link appear), tick a lab box, mark a level done.
+2. Click every widget in mode B: Run Pipeline, Reset, reorder with drag or the arrow buttons, answer a boss question (why + level link appear), tick a lab box, mark a level done.
 3. Reload. Progress, quiz answers, lab ticks and teach-back notes all survive.
 4. Resize to 390 px. `document.documentElement.scrollWidth` equals `clientWidth`; the chapter pills still work.
 5. Turn the network off and reload. It must still work.
@@ -183,6 +186,9 @@ llm.py          optional validated AI enrichment (stdlib only)
 verify.py       static/offline checker plus optional Node.js syntax validation
 test_llm.py     mocked AI provider and validation checks
 test_verify.py  verifier regression checks
+test_formats.py real PDF/DOCX fixtures, extraction and generation
+test_browser.py optional Playwright interaction checks
+fixtures/       tiny real PDF/DOCX/Markdown inputs and their generator
 __init__.py     package marker
 CHANGELOG.md    version history
 ```

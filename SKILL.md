@@ -132,7 +132,7 @@ print a verdict. Copy these proven patterns rather than inventing new ones:
 | Pattern | Shape | Failure it must show |
 |---------|-------|----------------------|
 | Pipeline stepper | 3–5 ordered steps, Run / Reset | a step that never completes |
-| Reorder sandbox | 3 draggable items | wrong order is rejected |
+| Reorder sandbox | 3 items, shuffled on load, drag or arrow buttons | wrong order is rejected |
 | State machine | Run → crash → rollback / commit | crash without rollback loses data |
 | Lock comparison | same workload, no locks vs 2PL | lost update changes the total |
 | Cycle detector | precedence graph, real DFS | a 2-cycle is named as a cycle |
@@ -183,6 +183,9 @@ test_pkg.py     — unit/self-checks
 test_e2e.py     — end-to-end CLI checks
 test_llm.py     — mocked AI provider and validation checks
 test_verify.py  — verifier regression checks
+test_formats.py — real PDF/DOCX fixtures, extraction and generation
+test_browser.py — optional Playwright interaction checks
+fixtures/       — tiny real PDF/DOCX/Markdown inputs and their generator
 LICENSE         — MIT
 ```
 
@@ -195,6 +198,7 @@ python test_pkg.py
 python test_e2e.py
 python test_llm.py
 python test_verify.py
+python test_formats.py
 python cli.py source.md --mode B --output out.html
 python verify.py out.html --mode B
 ```

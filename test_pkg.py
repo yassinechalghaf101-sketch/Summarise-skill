@@ -16,6 +16,7 @@ from cli import (
     chunk_text,
     iter_section_chunks,
     parse_fields_from_brief,
+    split_sections,
     MODE_A_HTML,
     MODE_B_HTML,
 )
@@ -99,6 +100,18 @@ check("traps section built from explicit markers", 'id="traps"' in traps and "bo
 check("lab steps extracted", lab.count('type="checkbox"') == 4)
 check("quiz block did not become a level", "app.use(express.json()) do?" not in levels)
 
+print("\nnumbered headings and ungraded questions")
+numbered = split_sections("# Setup\n\n1. Install MongoDB.\n2. Create a database.\n3. Insert documents.")
+check("numbered instructions stay in one section", len(numbered) == 1 and numbered[0][0] == "Setup")
+structural = split_sections("1. Chapter 1: Databases\n\nRelational systems store tables.")
+check("structural numbered heading still works", structural and structural[0][0].startswith("1. Chapter 1"))
+numbered_quiz = build_boss_quiz("1. SQL databases are:\nA) Relational\nB) Unstructured\nAnswer: A")
+check("numbered question reaches boss quiz", numbered_quiz.count('class="q"') == 1)
+ungraded = build_boss_quiz("Question 1: Choose one?\nA) First\nB) Second")
+check("unkeyed question is self-assessment", 'data-ungraded="1"' in ungraded)
+check("unkeyed question has no correct option", 'data-correct="1"' not in ungraded)
+check("self-assessment label visible", "Self-assessment" in ungraded)
+
 print("\nlong-section preservation")
 LONG_BODY = "ELI5: " + ("database normalisation removes redundancy " * 350) + "finalmarker"
 LONG_CORPUS = "# Long Chapter\n\n" + LONG_BODY
@@ -143,6 +156,10 @@ runtime = {"reorder" + str(i) + "Feedback" for i in range(1, 20)}
 missing = sorted(referenced - present - runtime)
 check("every JS-referenced id exists in the HTML", not missing)
 check("stepper reset invalidates pending callbacks", "dataset.generation" in script)
+check("reorder starts shuffled", "const shuffled = items.slice()" in script and "shuffled.push(shuffled.shift())" in script)
+check("reorder has explicit check action", 'class="btn sm ghost reorder-check"' in levels)
+check("reorder is usable without drag", levels.count('class="reorder-move"') >= 6 and 'e.target.closest(".reorder-move")' in script)
+check("quiz distinguishes self-assessment", 'ungraded ? "Noted — self-assessment"' in script)
 check("long extracted prose wraps on mobile", ".level .lede" in html_b and "overflow-wrap: anywhere" in html_b)
 
 print("\nspec + package")

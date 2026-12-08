@@ -1,7 +1,7 @@
 {
   "name": "resume-pdf",
   "description": "Turn one or more source documents (PDF, DOCX, MD, TXT) into a single self-contained HTML study artefact: a calm concept-card resume (mode A) or an interactive bootcamp (mode B), with optional validated LLM enrichment.",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "harnesses": ["OpenCode", "Claude-Code", "Gemini-CLI", "Cursor", "Any Python-capable AI agent"],
   "license": "MIT",
   "entrypoint": "cli.py",
@@ -65,8 +65,8 @@
   "dependencies": {
     "python": "3.8+",
     "required_packages": ["docx", "pypdf"],
-    "optional_packages": [],
-    "notes": "docx for .docx, pypdf for .pdf. .md and .txt use the standard library only."
+    "optional_packages": ["playwright"],
+    "notes": "docx for .docx, pypdf for .pdf. .md and .txt use the standard library only. Playwright only for the optional browser tests; it skips when absent."
   },
   "llm": {
     "enabled_by": "--llm",
@@ -87,7 +87,7 @@
     "command": "python verify.py output.html [--mode A|B] [--skip-js]",
     "checks": ["HTML structure", "duplicate ids", "placeholders", "automatic external resources", "CSS/JS network calls", "inline JavaScript syntax when Node.js is available"],
     "external_hyperlinks": "Allowed; only automatic resource requests are rejected",
-    "not_covered": "Browser execution and interaction tests remain separate"
+    "not_covered": "Browser execution and interaction tests remain separate; run test_browser.py with Playwright installed."
   },
   "font_policy": {
     "default": "system font stacks (no external requests)",
@@ -121,8 +121,8 @@
       "Where it breaks": "Where the idea stops being true.",
       "Teach back": "A one-sentence verification the learner can say out loud."
     },
-    "headings": "Markdown (# / ##), numbered headings (1.), Title Case: lines, and em-dash separators all split the corpus into sections.",
-    "quiz": "A question is recognised as 'Question 1: ...' or 'Q1: ...' followed by lettered options (A) ... B) ...). An 'Answer: C' line sets the correct option. Optional 'Why:' / 'Explanation:' adds feedback; optional 'Level: N' adds a link back to that level.",
+    "headings": "Markdown (# / ##), structural numbered headings such as '1. Chapter ...' or '1. Section ...', Title Case: lines, and em-dash separators split the corpus. Numbered instructions like '1. Install X.' stay inside their section.",
+    "quiz": "A question is recognised as 'Question 1: ...' or 'Q1: ...', or as a numbered prompt ('1. ...?' / '1. ...:') followed by lettered options (A) ... B) ...). An 'Answer: C' line sets the correct option. Optional 'Why:' / 'Explanation:' adds feedback; optional 'Level: N' adds a link back to that level. Questions without an answer key render as ungraded self-assessments: they never count as wrong and never affect the score.",
     "traps": "A line starting with 'Trap:' or 'Conflict:' becomes one item in the Traps section. Only explicit markers are used; nothing is inferred.",
     "lab": "Lab steps are imperative lines that begin with a doing verb (Create, Run, Install, Test, Write, ...)."
   },
@@ -141,10 +141,11 @@
     "resume_pdf_notes_v1": "Teach-back notes typed by the learner"
   },
   "qa_checklist": [
-    "Run test_pkg.py, test_e2e.py, test_llm.py and test_verify.py; all must pass.",
+    "Run test_pkg.py, test_e2e.py, test_llm.py, test_verify.py and test_formats.py; all must pass.",
+    "Optionally run test_browser.py with Playwright installed; it skips cleanly otherwise.",
     "Generate a file and run verify.py on it — exit code 0.",
     "Open the output in a browser. Console must show zero errors.",
-    "Click every widget in Mode B: Run Pipeline, Reset, drag in the Reorder Sandbox, answer a boss question (why + level link appear), tick a lab box, mark a level done.",
+    "Click every widget in Mode B: Run Pipeline, Reset, reorder with drag or the arrow buttons, answer a boss question (why + level link appear), tick a lab box, mark a level done.",
     "Reload the page and confirm progress, quiz answers, lab ticks and teach-back notes all survive.",
     "Check the page at 390 px wide — document.scrollWidth must equal document.clientWidth, and the chapter pills must still work.",
     "Disable the network and reload. The page must still render and work.",

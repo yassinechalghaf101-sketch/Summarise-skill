@@ -167,14 +167,15 @@ def parse_fields_from_brief(brief_text):
 def split_sections(corpus_text):
     """Split corpus into sections by heading-like boundaries.
 
-    Handles markdown headings (##), numbered headings (1.), Title Case: lines,
-    and em-dash separators. Returns list of (title, body) tuples.
+    Handles markdown headings (##), structural numbered headings (1. Chapter ...),
+    Title Case: lines, and em-dash separators. Ordinary numbered list items and
+    numbered questions are deliberately not treated as headings.
     """
     # Match heading boundaries: capture the heading text
     # Title Case: only match if it looks like a real heading (short, all words capitalized)
     heading_re = re.compile(
         r"^(?:#{1,4}\s+(?P<md>.+)"
-        r"|(?P<num>\d+\.\s+.+)"
+        r"|(?P<num>\d+\.\s+(?i:chapter|section|part|unit|lesson)\b.+)"
         r"|(?P<tc>[A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+){0,5}:)"
         r"|(?P<emdash>—)\s*(?P<emtext>.+)?)"
         r"\s*$",
@@ -283,10 +284,10 @@ def build_concept_cards(corpus_text):
     return "\n".join(cards_html)
 
 
-# A question block: "Question 1: ..." or "Q1: ..." followed by lettered options / an answer line
+# Explicit and numbered question blocks followed by lettered options/metadata.
 QUESTION_BLOCK_RE = re.compile(
-    r"^[ \t]*(?:Question\s*)?Q(?:uestion)?\s*\d+\s*[.:)][^\n]*\n"
-    r"(?:[ \t]*(?:[A-Da-d]\s*[.)][^\n]*|Answer\s*[:\-][^\n]*|Explanation\s*[:\-][^\n]*)\n?)+",
+    r"^[ \t]*(?:(?:Question\s*)?Q(?:uestion)?\s*\d+\s*[.:)][^\n]*|\d+\s*[.)]\s+[^\n]*[?:])\n"
+    r"(?:[ \t]*(?:[A-Da-d]\s*[.)][^\n]*|Answer\s*[:\-][^\n]*|Why\s*[:\-][^\n]*|Explanation\s*[:\-][^\n]*|Level\s*[:\-][^\n]*)\n?)+",
     re.MULTILINE | re.IGNORECASE,
 )
 
@@ -332,16 +333,22 @@ def build_levels(corpus_text):
         reorder_labels = _derive_reorder_labels(fields.get("analogy", ""), heading)
         reorder = ""
         if fields.get("analogy"):
+            items_html = "".join(
+                f'''
+      <div class="reorder-item" draggable="true"><span class="drag-handle">&#8801;</span>
+        <span class="reorder-label">{escape_html(label)}</span>
+        <span class="reorder-moves"><button type="button" class="reorder-move" data-dir="-1" aria-label="Move up">&#8593;</button><button type="button" class="reorder-move" data-dir="1" aria-label="Move down">&#8595;</button></span>
+      </div>'''
+                for label in reorder_labels
+            )
             reorder = f'''<div class="card">
     <h4>Reorder Sandbox</h4>
     <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
       {escape_html(fields["analogy"])}
     </p>
-    <div class="reorder" id="reorder{level_num}">
-      <div class="reorder-item" draggable="true"><span class="drag-handle">&#8801;</span>{escape_html(reorder_labels[0])}</div>
-      <div class="reorder-item" draggable="true"><span class="drag-handle">&#8801;</span>{escape_html(reorder_labels[1])}</div>
-      <div class="reorder-item" draggable="true"><span class="drag-handle">&#8801;</span>{escape_html(reorder_labels[2])}</div>
+    <div class="reorder" id="reorder{level_num}">{items_html}
     </div>
+    <button type="button" class="btn sm ghost reorder-check">Check order</button>
     <div class="feedback" id="reorderFeedback{level_num}"></div>
   </div>'''
 
@@ -429,13 +436,16 @@ def build_boss_quiz(corpus_text):
     """
     questions = []
 
-    # Pattern: "Question 1: text" or "Q1: text" then lettered options on later lines
-    q_re = re.compile(r"^\s*(?:Question\s*)?Q(?:uestion)?\s*(\d+)\s*[.:)]\s*(.+)$", re.MULTILINE | re.IGNORECASE)
+    # Explicit Question/Q blocks, or numbered prompts ending in ?/: with options.
+    q_re = re.compile(
+        r"^\s*(?:(?:Question\s*)?Q(?:uestion)?\s*\d+\s*[.:)]\s*(?P<explicit>.+)|\d+\s*[.)]\s+(?P<numbered>.+[?:]))\s*$",
+        re.MULTILINE | re.IGNORECASE,
+    )
     opt_re = re.compile(r"^\s*([A-Da-d])\s*[.)]\s*(.+)$")
 
     matches = list(q_re.finditer(corpus_text))
     for i, m in enumerate(matches):
-        qtext = m.group(2).strip()
+        qtext = (m.group("explicit") or m.group("numbered")).strip()
         block_end = matches[i + 1].start() if i + 1 < len(matches) else len(corpus_text)
         block = corpus_text[m.end():block_end]
 
@@ -472,6 +482,7 @@ def build_boss_quiz(corpus_text):
   <p class="lede">The source document has no explicit multiple-choice questions, so none were invented. Use the teach-back cards in each level instead.</p>
 </section>'''
 
+    graded_count = sum(q["c"] is not None for q in questions)
     q_html = []
     for qi, q in enumerate(questions):
         opts = []
@@ -491,8 +502,12 @@ def build_boss_quiz(corpus_text):
                 lvl_html = f' <a class="lvllink" href="#level{n:02d}">Revisit level {n}</a>'
             else:
                 lvl_html = f' <span class="lvllink">Revisit: {escape_html(q["level"])}</span>'
-        q_html.append(f'''<div class="q" data-q="{qi}">
-      <div class="qtext"><span class="qnum">Question {qi + 1} / {len(questions)}</span>{escape_html(q["q"])}</div>
+        ungraded_attr = "" if has_answer else ' data-ungraded="1"'
+        q_label = f"Question {qi + 1} / {len(questions)}"
+        if not has_answer:
+            q_label = "Self-assessment · " + q_label
+        q_html.append(f'''<div class="q" data-q="{qi}"{ungraded_attr}>
+      <div class="qtext"><span class="qnum">{q_label}</span>{escape_html(q["q"])}</div>
       <div class="answers">{"".join(opts)}</div>
       <div class="feedback"><b class="verdict"></b>{why_html}{lvl_html}</div>
     </div>''')
@@ -502,10 +517,10 @@ def build_boss_quiz(corpus_text):
     <span class="level-badge boss">Boss</span>
     <h2>Boss quiz</h2>
   </div>
-  <p class="lede">Everything the levels taught, tested at once. Wrong answers are not punished — they point at the level to revisit.</p>
+  <p class="lede">Everything the levels taught, tested at once. Wrong answers point at the level to revisit. Questions without a source answer key are self-assessments and do not affect the score.</p>
   <div class="card">
     <div class="quiz-top">
-      <div class="score-box" id="quizScore">0 / {len(questions)}</div>
+      <div class="score-box" id="quizScore">0 / {graded_count}</div>
       <div class="score-box" id="quizAnswered">0 answered</div>
       <button class="btn sm ghost" id="quizReset" style="margin-left:auto;">Reset</button>
       <button class="done-btn" data-done="quiz" style="margin-left:auto;">Mark done</button>
@@ -1150,6 +1165,13 @@ MODE_B_HTML = '''<!DOCTYPE html>
       opacity: .55;
     }
 
+    .answers button.chosen:disabled {
+      opacity: 1;
+      border-color: var(--blue);
+      background: var(--sky);
+      font-weight: 600;
+    }
+
     .feedback {
       margin-top: 6px;
       font-size: 12px;
@@ -1171,6 +1193,8 @@ MODE_B_HTML = '''<!DOCTYPE html>
     .feedback.ok { background: #E4F7E9; }
 
     .feedback.no { background: #FFE7E3; }
+
+    .feedback.self { background: var(--sky); }
 
     .feedback .why { margin-left: 4px; }
 
@@ -1821,6 +1845,31 @@ MODE_B_HTML = '''<!DOCTYPE html>
     .reorder-item[draggable="true"] {
       cursor: grab;
     }
+    .reorder-label {
+      flex: 1 1 auto;
+      overflow-wrap: anywhere;
+    }
+    .reorder-moves {
+      display: flex;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+    .reorder-move {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid #D8CFBB;
+      border-radius: 6px;
+      background: #F8F6F2;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .reorder-move:hover {
+      border-color: var(--ink);
+      background: #F7F1E2;
+    }
     .drag-handle {
       font-family: var(--font-mono);
       font-size: 12px;
@@ -2093,7 +2142,7 @@ MODE_B_HTML = '''<!DOCTYPE html>
     const quizList = $("#quizList");
     function paintQuiz() {
       if (!quizList) return;
-      const total = bossQuestions.length;
+      const total = bossQuestions.filter((qEl) => qEl.querySelector('button[data-correct="1"]')).length;
       let answered = 0;
       let correct = 0;
       bossQuestions.forEach((qEl, qi) => {
@@ -2102,12 +2151,14 @@ MODE_B_HTML = '''<!DOCTYPE html>
         if (has) answered++;
         const correctBtn = qEl.querySelector('button[data-correct="1"]');
         const correctIdx = correctBtn ? Number(correctBtn.dataset.o) : -1;
-        if (has && picked === correctIdx) correct++;
+        const ungraded = correctIdx < 0;
+        if (has && !ungraded && picked === correctIdx) correct++;
         $$("button[data-o]", qEl).forEach((btn) => {
           const oi = Number(btn.dataset.o);
           let cls = "";
           if (has) {
-            if (oi === correctIdx) cls = "correct";
+            if (ungraded) cls = oi === picked ? "chosen" : "dim";
+            else if (oi === correctIdx) cls = "correct";
             else if (oi === picked) cls = "wrong";
             else cls = "dim";
           }
@@ -2118,8 +2169,8 @@ MODE_B_HTML = '''<!DOCTYPE html>
         if (fb) {
           const verdict = fb.querySelector(".verdict");
           if (has) {
-            fb.className = "feedback show " + (picked === correctIdx ? "ok" : "no");
-            if (verdict) verdict.textContent = picked === correctIdx ? "Correct" : "Not quite";
+            fb.className = "feedback show " + (ungraded ? "self" : (picked === correctIdx ? "ok" : "no"));
+            if (verdict) verdict.textContent = ungraded ? "Noted — self-assessment" : (picked === correctIdx ? "Correct" : "Not quite");
           } else {
             fb.className = "feedback";
             if (verdict) verdict.textContent = "";
@@ -2130,15 +2181,17 @@ MODE_B_HTML = '''<!DOCTYPE html>
       const ans = $("#quizAnswered");
       if (ans) ans.textContent = answered + " answered";
       const sc = $("#quizScore");
-      if (sc) sc.textContent = correct + " / " + total;
+      if (sc) sc.textContent = total ? correct + " / " + total : "Self-assessment";
       const summary = $("#quizSummary");
       if (summary) {
-        if (total && answered === total) {
+        if (bossQuestions.length && answered === bossQuestions.length) {
           summary.style.display = "";
-          const msg = correct >= total / 2
-            ? "Solid. Re-read the ones you missed, then start the lab."
-            : "Not yet. Work through the levels again with the widgets, then retake this.";
-          summary.innerHTML = "<h4>Score: " + correct + " / " + total + "</h4><p style='margin:0'>" + msg + "</p>";
+          const msg = !total
+            ? "Self-assessment complete. Revisit any explanations that were unclear."
+            : correct >= total / 2
+              ? "Solid. Re-read the ones you missed, then start the lab."
+              : "Not yet. Work through the levels again with the widgets, then retake this.";
+          summary.innerHTML = "<h4>" + (total ? "Score: " + correct + " / " + total : "Self-assessment complete") + "</h4><p style='margin:0'>" + msg + "</p>";
         } else {
           summary.style.display = "none";
         }
@@ -2235,8 +2288,20 @@ MODE_B_HTML = '''<!DOCTYPE html>
     (function setupReorder() {
       $$(".reorder").forEach((container) => {
         let dragged = null;
+        const card = container.parentElement;
         const items = Array.from(container.querySelectorAll(".reorder-item"));
         items.forEach((item, idx) => { item.dataset.order = idx + 1; });
+        const shuffled = items.slice();
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = shuffled[i];
+          shuffled[i] = shuffled[j];
+          shuffled[j] = tmp;
+        }
+        if (shuffled.every((item, idx) => item.dataset.order == idx + 1)) {
+          shuffled.push(shuffled.shift());
+        }
+        shuffled.forEach((item) => container.appendChild(item));
         function getDragAfterElement(y) {
           const others = items.filter((el) => el !== dragged);
           return others.reduce((closest, child) => {
@@ -2249,13 +2314,27 @@ MODE_B_HTML = '''<!DOCTYPE html>
         function checkOrder() {
           const current = Array.from(container.querySelectorAll(".reorder-item"));
           const correct = current.every((item, idx) => item.dataset.order == idx + 1);
-          const card = container.parentElement;
           const fb = card ? card.querySelector(".feedback") : null;
           if (fb) {
             fb.className = "feedback show " + (correct ? "ok" : "no");
             fb.innerHTML = "<b>" + (correct ? "Correct order!" : "Try again — order matters.") + "</b>";
           }
         }
+        const checkButton = card ? card.querySelector(".reorder-check") : null;
+        if (checkButton) checkButton.addEventListener("click", checkOrder);
+        // Pointer-free path: move buttons work with touch and keyboard.
+        container.addEventListener("click", (e) => {
+          const btn = e.target.closest(".reorder-move");
+          if (!btn || !container.contains(btn)) return;
+          const item = btn.closest(".reorder-item");
+          const dir = Number(btn.dataset.dir);
+          const target = dir < 0 ? item.previousElementSibling : item.nextElementSibling;
+          if (!target) return;
+          if (dir < 0) container.insertBefore(item, target);
+          else container.insertBefore(target, item);
+          const fb = card ? card.querySelector(".feedback") : null;
+          if (fb) { fb.className = "feedback"; fb.innerHTML = ""; }
+        });
         items.forEach((item) => {
           item.addEventListener("dragstart", (e) => {
             dragged = item;
@@ -2390,7 +2469,10 @@ def main():
             sys.exit(1)
         provider = OpenAICompatibleProvider(config)
         concept_corpus, enriched_count = enrich_corpus(
-            corpus, split_sections, provider, max_sections=config["max_sections"],
+            corpus,
+            lambda text: iter_section_chunks(text, max_chars=5000, strip_questions=True),
+            provider,
+            max_sections=config["max_sections"],
             warn=lambda message: print(message, file=sys.stderr),
         )
         print(f"[OK] AI enrichment: {enriched_count} sections using {config['model']}", file=sys.stderr)

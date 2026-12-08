@@ -134,16 +134,16 @@ def fields_to_markers(fields):
     return "\n\n".join(f"{label}: {fields[key]}" for key, label in FIELDS)
 
 
-def enrich_corpus(corpus, split_sections, provider, max_sections=12, warn=print):
+def enrich_corpus(corpus, section_iterator, provider, max_sections=12, warn=print):
     """Enrich concept sections, preserving order and falling back per section.
 
-    The returned corpus feeds only concept cards and levels. Quiz, traps and lab
-    builders must continue to receive the original corpus.
+    section_iterator must return bounded (heading, body) chunks. Quiz, traps and
+    lab builders must continue to receive the original corpus.
     """
-    sections = split_sections(corpus)
+    sections = list(section_iterator(corpus))
     eligible = [
         i for i, (_, body) in enumerate(sections)
-        if 50 <= len(body) <= 8000 and body.strip()
+        if len(body) >= 50 and body.strip()
     ]
     enriched = {}
     for index in eligible[:max_sections]:

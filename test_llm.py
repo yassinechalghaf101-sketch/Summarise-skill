@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from cli import main as cli_main, split_sections
+from cli import main as cli_main, iter_section_chunks, split_sections
 from llm import (
     LLMError,
     OpenAICompatibleProvider,
@@ -74,6 +74,27 @@ check("failed section falls back to source", "Each middleware receives req, res,
 
 limited, limited_count = enrich_corpus(CORPUS, split_sections, FakeProvider(), max_sections=0, warn=lambda _: None)
 check("zero section limit makes no provider changes", limited_count == 0 and limited == CORPUS)
+
+LONG_CORPUS = "# Long Chapter\n\n" + ("Database transactions preserve consistency. " * 300)
+
+
+class GroundedProvider:
+    def complete(self, heading, source):
+        data = dict(VALID)
+        data["heading"] = heading
+        data["source_excerpt"] = source[:80]
+        return data
+
+
+long_enriched, long_count = enrich_corpus(
+    LONG_CORPUS,
+    lambda text: iter_section_chunks(text, max_chars=1000, strip_questions=True),
+    GroundedProvider(),
+    max_sections=50,
+    warn=lambda _: None,
+)
+check("sections over 8000 chars are enriched in chunks", long_count > 1)
+check("AI chunk continuation headings preserved", "Long Chapter (part 2/" in long_enriched)
 
 print("\nprovider transport")
 payload = {"choices": [{"message": {"content": json.dumps(VALID)}}]}

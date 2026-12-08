@@ -1,5 +1,40 @@
 # Changelog
 
+## 2.5.0 — parsing accuracy and real interactions
+
+### Fixed
+
+- **Numbered instructions became levels.** `split_sections` treated any
+  `1. ...` line as a heading. Only structural numbered headings
+  (`1. Chapter`, `1. Section`, `1. Part`, `1. Unit`, `1. Lesson`) split now;
+  numbered steps stay inside their section.
+- **Numbered questions were invisible.** The boss quiz now recognises
+  `1. ...?` / `1. ...:` prompts with lettered options, so question-style
+  sources (for example exam papers) yield questions instead of headings.
+- **Answerless questions were marked wrong.** A question with no
+  `Answer:` line is now an ungraded self-assessment: it is labelled, gives
+  neutral feedback, and is excluded from the score.
+- **Reorder sandbox started solved.** Items are shuffled on load, with an
+  explicit Check order action. Drag-only interaction is gone: each item has
+  move up/down buttons that work with touch and keyboard.
+- **AI enrichment skipped long sections.** Enrichment now uses the same
+  bounded chunker as the renderer instead of excluding sections above 8,000
+  characters and truncating to 6,000, so long sections are fully enriched
+  with continuation headings.
+
+### Added
+
+- `fixtures/` with a real PDF, DOCX and Markdown source plus their generator;
+  `test_formats.py` checks extraction and generation from them.
+- `test_browser.py`, an optional Playwright suite for reorder, self-assessment
+  scoring, stepper reset and 390 px layout. It skips cleanly without Playwright.
+
+### Changed
+
+- Documentation and `skill.json` describe numbered questions, ungraded
+  self-assessment, the reorder controls and the new test files.
+- Version `2.4.0` → `2.5.0`.
+
 ## 2.4.0 — parsing and verification hardening
 
 ### Fixed
