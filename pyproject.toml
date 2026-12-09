@@ -14,7 +14,7 @@ dependencies = ["python-docx", "pypdf"]
 resume-pdf = "cli:main"
 
 [tool.setuptools]
-py-modules = ["cli", "llm", "verify"]
+py-modules = ["cli", "llm", "verify", "extract", "parse", "render"]
 
 [tool.setuptools.dynamic]
 version = {attr = "cli.__version__"}

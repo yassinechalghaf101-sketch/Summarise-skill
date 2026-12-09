@@ -180,7 +180,7 @@ def main(argv):
     if mode == "A":
         if "<script" in src:
             problems.append("mode A must not contain <script>")
-        if 'class="concept-card"' not in src:
+        if 'class="concept-card"' not in src and 'concept-card summary-only' not in src:
             problems.append("mode A has no concept cards")
     else:
         if not parser.scripts:

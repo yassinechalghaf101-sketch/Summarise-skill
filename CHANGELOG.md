@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.9.0 — honest summarization, derive-or-drop exercises, module split, better segmentation
+
+### Changed
+
+- **Honest offline mode:** Unmarked sections now render a single "Summary" card/level instead of inventing five fabricated fields (ELI5, Analogy, etc.). The default path truly extracts and organizes source text only.
+- **Derive-or-drop exercises:** Pipeline steppers and reorder sandboxes appear only when the source contains real ordered sequences (numbered lists, arrow chains, first/then/finally). Missing sequences show an explanatory note instead of fake widgets.
+- **Same-line quiz options:** Questions with options on a single line (A) Foo B) Bar Answer: A) now parse correctly.
+- **Module split:** `cli.py` (955 lines) split into `extract.py`, `parse.py`, `render.py` + thin `cli.py` wrapper. All tests pass with byte-identical output on fixtures and the exam PDF.
+- **Text normalization:** PDF/DOCX extraction now joins wrapped lines, strips dot leaders, fixes soft hyphens, and collapses whitespace before parsing.
+- **Sentence-aware chunking:** `chunk_text` prefers paragraph then sentence boundaries, never splits inside a question.
+- **Quiz regex hardened:** `build_boss_quiz` handles both line-separated and same-line options.
+
+### Fixed
+
+- Exam PDF no longer produces 4 identical "Subject:" levels — form labels fall back to real headings (`Database Management Systems`).
+- Sidebar labels truncated to 62 chars with full title in tooltip.
+- Verifier accepts "summary-only" concept cards.
+- Empty extraction now fails with clear ERROR instead of writing hollow page.
+
 ## 2.7.0 — smaller context, same output
 
 ### Changed

@@ -1,7 +1,7 @@
 {
   "name": "resume-pdf",
   "description": "Turn PDF, DOCX, MD or TXT sources into one self-contained HTML study artefact: calm concept cards (mode A) or an interactive bootcamp (mode B), with optional validated LLM enrichment.",
-  "version": "2.7.0",
+  "version": "2.9.0",
   "harnesses": ["OpenCode", "Claude-Code", "Gemini-CLI", "Cursor", "Any Python-capable AI agent"],
   "license": "MIT",
   "entrypoint": "cli.py",

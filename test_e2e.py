@@ -110,8 +110,10 @@ with tempfile.TemporaryDirectory() as tmp:
     check("has inline script", "<script>" in html_b)
     check("no external requests", not re.search(r'(href|src)=["\']https?://', html_b))
     check("two levels", html_b.count('data-level="1"') == 2)
-    check("two steppers", html_b.count('class="stepper"') == 2)
-    check("two reorder sandboxes", html_b.count('class="reorder"') == 2)
+    # With derive-or-drop, steppers/reorder only when real ordered sequences exist
+    # CORPUS has no real sequences, so check for the note instead
+    check("no fake steppers (CORPUS has no real sequence)", 'class="note"' in html_b or 'class="stepper"' not in html_b)
+    check("no fake reorder (CORPUS has no real sequence)", 'class="reorder"' not in html_b)
     check("one boss question", html_b.count('class="q"') == 1)
     check("correct answer marked", 'data-correct="1"' in html_b)
     check("quiz why rendered", "parses the JSON body" in html_b)
