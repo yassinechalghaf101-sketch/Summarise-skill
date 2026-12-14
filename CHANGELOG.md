@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `souq/` — a frozen visual pack that rebuilds the reference study guide byte for byte: `head.html` (whole `<head>`, hash-pinned in `head.sha256`), `body.html` (chrome), `content.json` (meta, levels, quiz, widget data), `app.js` (frozen engine), `build.py` (stitch + gate), `test_souq.py` (golden hash + drift cases).
+- `build.py --check PAGE` validates a page built elsewhere; `--new-look` records a deliberate `head.html` edit.
+
+### Changed
+
+- `--init` now copies `body.html` + `content.json` only. `head.html` and `app.js` are read from the pack on every build, so widget fixes reach guides already shipped instead of forking the engine per guide.
+- Nav, journey map and slot text are rendered at build time from `content.json`; progress keys are prefixed by `meta.storeKey` so two guides on one origin do not share progress.
+- The gate now fails an edited `head.html` (previously it compared the output to the same file and always passed), catches unfilled `{{slots}}` and remote CSS, and skips `node --check` cleanly when Node is absent.
+
+### Fixed
+
+- `_find_sentence_cut` raised `UnboundLocalError` when a paragraph had no sentence terminator inside the first `max_chars` (hit by `test_pkg.py`); it now takes the last match or falls through to the newline/word fallback.
+
 ## 2.9.0 — honest summarization, derive-or-drop exercises, module split, better segmentation
 
 ### Changed

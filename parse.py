@@ -183,10 +183,9 @@ def chunk_text(text, max_chars=6000):
 def _find_sentence_cut(text, max_chars):
     """Find the last sentence boundary within max_chars."""
     # Search backwards from max_chars for sentence end
-    for match in _SENTENCE_END.finditer(text[:max_chars]):
-        pass
-    if match:
-        return match.end()
+    cuts = [m.end() for m in _SENTENCE_END.finditer(text[:max_chars])]
+    if cuts:
+        return cuts[-1]
     # Fallback to newline
     cut = text.rfind("\n", 0, max_chars + 1)
     if cut > max_chars // 2:
