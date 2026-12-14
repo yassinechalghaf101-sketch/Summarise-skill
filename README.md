@@ -60,6 +60,20 @@ from cli import main
 main()
 ```
 
+### The frozen Souq look
+
+`--mode B` fixes the structure, but the styling still comes from the template in the repo, so two runs can look different. When the look must not drift — "same as the graph theory guide", "the cs331 page", "Souq" — use the frozen pack in `souq/` instead of the renderer:
+
+```bash
+python souq/build.py --init myguide
+# write the subject into myguide/body.html and the LEVELS / QUIZ block of myguide/app.js
+python souq/build.py myguide guide.html --title "MATH348 · Graph Theory"
+```
+
+`head.html` holds the palette, type, spacing, hero cube, ticker, map grid and widget engine, copied byte for byte on every build. `build.py` refuses to write a page whose `<head>` drifted, that carries duplicate ids, an external resource, a leftover placeholder or a JS syntax error — so a passing build is the look guarantee, not a vibe. The seven content rules (one level per source chapter, five-field cards, disclosed quiz distractors) are in `souq/README.md`; read them before writing text, not after.
+
+The pack is deliberately separate from `cli.py`: the renderer stays honest and offline for arbitrary sources, and the frozen pack exists for the one look you want repeated exactly.
+
 ## Debug a run
 
 `resume-pdf --inspect source.md` parses without writing HTML and prints what
@@ -230,6 +244,7 @@ Then in a browser:
 skill.json        the spec — point another harness at this
 cli.py            extraction, parsing, CLI and HTML assembly
 templates/        mode_a.html and mode_b.html, loaded beside cli.py
+souq/             frozen Souq-edition pack: head.html, body.html, app.js, build.py
 llm.py            optional validated AI enrichment (stdlib only)
 verify.py         static/offline checker plus optional Node.js syntax validation
 pyproject.toml    packaging: `resume-pdf` command, dependencies, version

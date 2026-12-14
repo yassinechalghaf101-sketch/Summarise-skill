@@ -1,0 +1,221 @@
+<body>
+<div id="readbar"></div>
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand"><b>S</b><span>MATH348 · GRAPH FIELD GUIDE</span></div>
+    <nav class="navpills" aria-label="Chapters">
+      <a class="pill" href="#l1">01 Trees</a>
+      <a class="pill" href="#l2">02 Planarity</a>
+      <a class="pill" href="#l3">03 Colouring</a>
+      <a class="pill" href="#l4">04 Polynomials</a>
+      <a class="pill" href="#l5">05 Shortest</a>
+      <a class="pill" href="#l6">06 All-pairs</a>
+      <a class="pill" href="#l7">07 Exam</a>
+      <a class="pill" href="#quiz">Boss quiz</a>
+      <a class="pill" href="#cheat">Cheat sheet</a>
+    </nav>
+    <span class="savedbadge" id="doneBadge">0 / 8 DONE</span>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" aria-label="Introduction">
+  <div class="floaters" aria-hidden="true">
+    <span style="left:4%;top:16%;--r:-9deg;color:#D9FF5B">n − 1 edges</span>
+    <span style="left:40%;top:7%;--r:6deg;color:#BEE7FF;animation-delay:-3s">K₅ ✕</span>
+    <span style="left:7%;bottom:16%;--r:4deg;color:#FF6B4A;animation-delay:-6s">χ(C₅)=3</span>
+    <span style="right:7%;bottom:10%;--r:-6deg;color:#B79CFF;animation-delay:-2s">P_G(k)</span>
+    <span style="right:30%;top:4%;--r:11deg;color:#BEE7FF;animation-delay:-8s">D[i][j]</span>
+    <span style="left:44%;bottom:5%;--r:-4deg;color:#D9FF5B;animation-delay:-5s">n − m + f = 2</span>
+  </div>
+  <div class="wrap hero-in">
+    <div>
+      <div class="kicker">MATH348 · Graph Theory &amp; Applications · MedTech–SMU</div>
+      <h1>The Shape<br><em>of Networks</em></h1>
+      <p class="hero-sub">One course, seven layers of graph thinking. From a circle and a line to every-pairs shortest paths — and back again.</p>
+      <div class="herometa">
+        <span class="tag"><b>7</b> LEVELS</span>
+        <span class="tag"><b>29</b>-QUESTION BOSS QUIZ</span>
+        <span class="tag"><b>7</b> LIVE LABS</span>
+        <span class="tag"><b>1</b> PRACTICE EXAM</span>
+      </div>
+      <div class="heroacts">
+        <a class="btn lime" href="#l1">Start at level 01 →</a>
+        <a class="btn ghost" href="#quiz">Skip to the boss quiz</a>
+      </div>
+    </div>
+    <div class="cubestage" aria-hidden="true">
+      <div class="cube">
+        <div class="face f-front"><b>TREES</b><span>root<br>branch · chord<br>n − 1 edges</span><span>acyclic</span></div>
+        <div class="face f-back"><b>PLANARITY</b><span>plane drawing<br>faces<br>m ≤ 3n − 6</span><span>K₅ ✕</span></div>
+        <div class="face f-right"><b>COLOURING</b><span>χ(Pₙ)=2<br>χ(Cₙ) eve/odd<br>χ(Kₙ)=n</span><span>Δ + 1</span></div>
+        <div class="face f-left"><b>POLYNOMIALS</b><span>P_G(k)<br>delete − contract<br>degree n</span><span>−|E| kⁿ⁻¹</span></div>
+        <div class="face f-top"><b>DIJKSTRA</b><span>dist[ ]<br>P[ ]<br>relax</span><span>w ≥ 0</span></div>
+        <div class="face f-bottom"><b>ALL-PAIRS</b><span>D[i][j]<br>Π[i][j]<br>pivot k</span><span>O(V³)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <span>tree ⇔ n − 1 edges</span><span>branch · chord</span><span>K₅ and K₃,₃ are not planar</span><span>n − m + f = 2</span><span>χ(Kₙ) = n</span><span>P_T(k) = k(k−1)ⁿ⁻¹</span><span>Δ ≤ χ′ ≤ Δ + 1</span><span>Dijkstra needs w ≥ 0</span><span>O(V³)</span><span>backtrack Π</span>
+    <span>tree ⇔ n − 1 edges</span><span>branch · chord</span><span>K₅ and K₃,₃ are not planar</span><span>n − m + f = 2</span><span>χ(Kₙ) = n</span><span>P_T(k) = k(k−1)ⁿ⁻¹</span><span>Δ ≤ χ′ ≤ Δ + 1</span><span>Dijkstra needs w ≥ 0</span><span>O(V³)</span><span>backtrack Π</span>
+  </div>
+</div>
+
+<section class="section" aria-labelledby="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="kicker">00 · How this works</div><h2 id="how">Seven levels, one toolkit.</h2></div>
+      <p>Each level opens with a stake, teaches in five-field cards, then hands you a lab that can fail. There is no single running example: every level uses the graph its own theorem was built on.</p>
+    </div>
+    <div class="note good"><b>The five fields, every card.</b> <b>ELI5</b> says it plainly. <b>Analogy</b> gives you a handle. <b>Under the hood</b> is the exam mechanics. <b>Where it breaks</b> names the limit — the most markable line on the card. <b>Teach back</b> is the question you must answer out loud. Each lab prints its working, because the log is the lesson.</div>
+    <div class="mapgrid">
+      <a class="mapcard" data-g="⊥" href="#l1"><span class="n">LEVEL 01</span><h3>Trees</h3><p>The cheapest way to connect everything. n − 1 edges, MSTs, traversals.</p></a>
+      <a class="mapcard" data-g="⬠" href="#l2"><span class="n">LEVEL 02</span><h3>Planarity</h3><p>Draw it without crossings, or find K₅ / K₃,₃ inside it.</p></a>
+      <a class="mapcard" data-g="χ" href="#l3"><span class="n">LEVEL 03</span><h3>Colouring</h3><p>Fewest colours, Δ + 1, edge colouring, real schedules.</p></a>
+      <a class="mapcard" data-g="P" href="#l4"><span class="n">LEVEL 04</span><h3>Chromatic polynomials</h3><p>Count every colouring, not just the minimum.</p></a>
+      <a class="mapcard" data-g="→" href="#l5"><span class="n">LEVEL 05</span><h3>Shortest paths</h3><p>One source: Dijkstra or Bellman–Ford, by the sign of the weights.</p></a>
+      <a class="mapcard" data-g="D" href="#l6"><span class="n">LEVEL 06</span><h3>All pairs</h3><p>Floyd–Warshall: pivots, matrices, and a predecessor trace.</p></a>
+      <a class="mapcard" data-g="★" href="#l7"><span class="n">LEVEL 07</span><h3>Practice exam</h3><p>Name the object, name the quantity, pick the theorem.</p></a>
+    </div>
+  </div>
+</section>
+
+<div id="levels"></div>
+
+<section class="level" id="quiz" aria-labelledby="quizt">
+  <div class="wrap">
+    <div class="level-head">
+      <div class="lnum">Q</div>
+      <div>
+        <div class="kicker">Boss · everything at once</div>
+        <h2 id="quizt">Boss Quiz</h2>
+      </div>
+    </div>
+    <p class="stake"><b>STAKE</b><span>Every fact below is stated somewhere in your notes. Wrong answers are not punished — they point at the level to revisit.</span></p>
+    <div class="quizbar">
+      <span class="score" id="quizScore">0 / 0</span>
+      <span class="mini" id="quizAnswered">0 answered</span>
+      <div class="bar"><i id="quizBar"></i></div>
+      <button class="btn sm" id="quizReset">Reset quiz</button>
+    </div>
+    <div id="quizList"></div>
+    <div class="note good" id="quizSummary" hidden></div>
+    <div class="note" style="font-size:.82rem"><b>Honest note.</b> Question stems and answers come from facts your notes state; the distractors were written for this guide so there is something to choose between. When your slides disagree with this page, your slides win the exam.</div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn sm lime donebtn" data-done="quiz">Mark quiz done</button></div>
+  </div>
+</section>
+
+<section class="section" id="cheat" aria-labelledby="cheatt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="kicker">Reference · exam morning</div><h2 id="cheatt">Cheat sheet</h2></div>
+      <p>The formulas that answer most of the paper. If you remember only one thing per row, remember the right-hand column.</p>
+    </div>
+    <div class="cheat">
+      <div class="widget">
+        <div class="w-head"><span class="w-tag">χ · BASICS</span><h3>Chromatic number</h3></div>
+        <div class="w-body"><div class="scroll"><table class="tbl">
+          <thead><tr><th>Graph</th><th>χ(G)</th></tr></thead>
+          <tbody>
+            <tr><td>Null graph</td><td>1</td></tr>
+            <tr><td>Path Pₙ (n&gt;1)</td><td>2</td></tr>
+            <tr><td>Tree (≥2 vertices)</td><td>2</td></tr>
+            <tr><td>Bipartite</td><td>2</td></tr>
+            <tr><td>Cycle Cₙ, n even</td><td>2</td></tr>
+            <tr><td>Cycle Cₙ, n odd &gt; 2</td><td>3</td></tr>
+            <tr><td>Complete Kₙ</td><td>n</td></tr>
+            <tr><td>Planar</td><td>≤ 4</td></tr>
+            <tr><td>Any graph</td><td>≤ Δ + 1</td></tr>
+          </tbody>
+        </table></div></div>
+      </div>
+      <div class="widget">
+        <div class="w-head"><span class="w-tag">P · POLYNOMIALS</span><h3>P_G(k)</h3></div>
+        <div class="w-body"><div class="scroll"><table class="tbl">
+          <thead><tr><th>Graph</th><th>P_G(k)</th></tr></thead>
+          <tbody>
+            <tr><td>Null, n vertices</td><td>kⁿ</td></tr>
+            <tr><td>Complete Kₙ</td><td>k(k−1)…(k−n+1)</td></tr>
+            <tr><td>Path / tree, n</td><td>k(k−1)ⁿ⁻¹</td></tr>
+            <tr><td>Cycle Cₙ</td><td>(k−1)ⁿ + (−1)ⁿ(k−1)</td></tr>
+            <tr><td>Disconnected</td><td>product of components</td></tr>
+            <tr><td>Edge e = uv</td><td>P_{G−e} − P_{G/e}</td></tr>
+          </tbody>
+        </table></div></div>
+      </div>
+      <div class="widget">
+        <div class="w-head"><span class="w-tag">PLANE · COUNTS</span><h3>Planarity</h3></div>
+        <div class="w-body"><div class="scroll"><table class="tbl">
+          <thead><tr><th>Fact</th><th>Formula</th></tr></thead>
+          <tbody>
+            <tr><td>Euler, connected</td><td>n − m + f = 2</td></tr>
+            <tr><td>Euler, k components</td><td>n − m + f = k + 1</td></tr>
+            <tr><td>Simple planar</td><td>m ≤ 3n − 6</td></tr>
+            <tr><td>No triangles</td><td>m ≤ 2n − 4</td></tr>
+            <tr><td>Maximal planar</td><td>m = 3n − 6</td></tr>
+            <tr><td>Maximal planar, faces</td><td>3f = 2m</td></tr>
+          </tbody>
+        </table></div></div>
+      </div>
+      <div class="widget">
+        <div class="w-head"><span class="w-tag">PATH · COMPLEXITY</span><h3>Algorithms</h3></div>
+        <div class="w-body"><div class="scroll"><table class="tbl">
+          <thead><tr><th>Algorithm</th><th>Job · cost</th></tr></thead>
+          <tbody>
+            <tr><td>Kruskal</td><td>MST · O(E log E)</td></tr>
+            <tr><td>Prim</td><td>MST · grows one tree</td></tr>
+            <tr><td>Dijkstra</td><td>1 source, w ≥ 0 · O(E log V)</td></tr>
+            <tr><td>Bellman–Ford</td><td>1 source, w ∈ ℝ · O(VE)</td></tr>
+            <tr><td>Floyd–Warshall</td><td>all pairs · O(V³), O(V²) space</td></tr>
+          </tbody>
+        </table></div></div>
+      </div>
+    </div>
+    <div class="note warn"><b>Trap that costs marks.</b> χ′(K₅) = 5, not 3 — the notes carry a typo next to it. And <code>m ≤ 3n − 6</code> is necessary, never sufficient. Write the precise claim, not the remembered one.</div>
+  </div>
+</section>
+
+<section class="section" id="lab" aria-labelledby="labt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="kicker">Do it yourself · ordered</div><h2 id="labt">Lab checklist</h2></div>
+      <p>Tick each milestone. The last one is the only real test: explain the whole pipeline out loud in 60 seconds.</p>
+    </div>
+    <div class="widget">
+      <div class="w-head"><span class="w-tag">LAB · 01</span><h3>Course pipeline</h3><p>Progress is saved in this browser.</p></div>
+      <div class="w-body">
+        <ul class="tasks">
+          <li><input type="checkbox" id="lab1"><span>Draw a tree on 6 vertices and mark every branch and chord relative to one spanning tree.</span></li>
+          <li><input type="checkbox" id="lab2"><span>Run Kruskal by hand on the 6-vertex weighted graph; record accepted and rejected edges and the total weight.</span></li>
+          <li><input type="checkbox" id="lab3"><span>Show K₃,₃ is non-planar with Kuratowski: find the subdivision, then contract it with Wagner.</span></li>
+          <li><input type="checkbox" id="lab4"><span>Count faces of a connected plane graph with 10 vertices all of degree 3 (answer: 7).</span></li>
+          <li><input type="checkbox" id="lab5"><span>Colour C₅ plus chord 0–2 with 3 colours in the lab; explain why 2 fails.</span></li>
+          <li><input type="checkbox" id="lab6"><span>Compute P_{C₄}(k) by deletion–contraction and evaluate at k = 3 (answer: 18).</span></li>
+          <li><input type="checkbox" id="lab7"><span>Reconstruct P_G(k) = k⁵ − 6k⁴ + 13k³ − 12k² + 4k: n, m, χ.</span></li>
+          <li><input type="checkbox" id="lab8"><span>Run Dijkstra from vertex 1 on the notes' 5-vertex graph; list final distances and paths.</span></li>
+          <li><input type="checkbox" id="lab9"><span>Run Bellman–Ford on the 6-vertex negative-weight graph; add one pass and prove no negative cycle.</span></li>
+          <li><input type="checkbox" id="lab10"><span>Trace Floyd–Warshall to the final Π and rebuild A→D (cost 6) and B→A (cost 7).</span></li>
+          <li><input type="checkbox" id="lab11"><span>Do the practice exam: camera scheduling, χ′, polynomials, Euler, Petersen, all-pairs.</span></li>
+          <li><input type="checkbox" id="lab12"><span>Final boss: close the tab and explain connect → triangulate → colour → count → route in 60 seconds.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="note ok"><b>Definition of done:</b> you can say, without notes, why a tree has n − 1 edges, why K₅ is non-planar, how χ and P_G(k) differ, and exactly when to pick Dijkstra over Bellman–Ford over Floyd–Warshall. If you hesitate, revisit the level.</div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap">
+    <h3>Seven levels, one honest footer.</h3>
+    <p><b>Sources:</b> MATH348 complete course notes — Chapter 2 Trees, Chapter 3 Planarity, Chapter 4 Colouring Graphs, Chapter 5 Shortest Path Algorithms, Chromatic Polynomials slides and problem set, Floyd–Warshall slides, Fall 2026 practice exam.</p>
+    <p><b>Conflicts noted:</b> the notes print “χ′(K₅) = 3” beside “χ′(K₅) = 5”; K₅ is odd so χ′ = 5. The DOCX spells “Haken” as “Hakel”; corrected here to Appel &amp; Haken (1976).</p>
+    <p><b>Missing from the text extraction:</b> most graph figures (spanning trees, curricula, Bellman–Ford and Dijkstra exercises, exam graphs) were images in the original files. The worked examples above are the ones your notes spell out; for the rest, reproduce the method on the worked case.</p>
+    <div class="honest">When your slides and this guide disagree, your slides win the exam — but know why.</div>
+  </div>
+</footer>
+</main>
+<!--APP_JS-->
+</body>
