@@ -2,19 +2,9 @@
 <div id="readbar"></div>
 <header class="topbar">
   <div class="wrap">
-    <div class="brand"><b>S</b><span>MATH348 · GRAPH FIELD GUIDE</span></div>
-    <nav class="navpills" aria-label="Chapters">
-      <a class="pill" href="#l1">01 Trees</a>
-      <a class="pill" href="#l2">02 Planarity</a>
-      <a class="pill" href="#l3">03 Colouring</a>
-      <a class="pill" href="#l4">04 Polynomials</a>
-      <a class="pill" href="#l5">05 Shortest</a>
-      <a class="pill" href="#l6">06 All-pairs</a>
-      <a class="pill" href="#l7">07 Exam</a>
-      <a class="pill" href="#quiz">Boss quiz</a>
-      <a class="pill" href="#cheat">Cheat sheet</a>
-    </nav>
-    <span class="savedbadge" id="doneBadge">0 / 8 DONE</span>
+    <div class="brand"><b>S</b><span>{{meta.brand}}</span></div>
+    <nav class="navpills" id="navpills" aria-label="Chapters"><!--NAV--></nav>
+    <span class="savedbadge" id="doneBadge">{{n_done}} DONE</span>
   </div>
 </header>
 
@@ -30,13 +20,13 @@
   </div>
   <div class="wrap hero-in">
     <div>
-      <div class="kicker">MATH348 · Graph Theory &amp; Applications · MedTech–SMU</div>
-      <h1>The Shape<br><em>of Networks</em></h1>
-      <p class="hero-sub">One course, seven layers of graph thinking. From a circle and a line to every-pairs shortest paths — and back again.</p>
+      <div class="kicker">{{meta.course}}</div>
+      <h1>{{meta.title1}}<br>{{meta.title2}}</h1>
+      <p class="hero-sub">{{meta.sub}}</p>
       <div class="herometa">
-        <span class="tag"><b>7</b> LEVELS</span>
-        <span class="tag"><b>29</b>-QUESTION BOSS QUIZ</span>
-        <span class="tag"><b>7</b> LIVE LABS</span>
+        <span class="tag"><b>{{n_levels}}</b> LEVELS</span>
+        <span class="tag"><b>{{n_quiz}}</b>-QUESTION BOSS QUIZ</span>
+        <span class="tag"><b>{{n_labs}}</b> LIVE LABS</span>
         <span class="tag"><b>1</b> PRACTICE EXAM</span>
       </div>
       <div class="heroacts">
@@ -71,15 +61,7 @@
       <p>Each level opens with a stake, teaches in five-field cards, then hands you a lab that can fail. There is no single running example: every level uses the graph its own theorem was built on.</p>
     </div>
     <div class="note good"><b>The five fields, every card.</b> <b>ELI5</b> says it plainly. <b>Analogy</b> gives you a handle. <b>Under the hood</b> is the exam mechanics. <b>Where it breaks</b> names the limit — the most markable line on the card. <b>Teach back</b> is the question you must answer out loud. Each lab prints its working, because the log is the lesson.</div>
-    <div class="mapgrid">
-      <a class="mapcard" data-g="⊥" href="#l1"><span class="n">LEVEL 01</span><h3>Trees</h3><p>The cheapest way to connect everything. n − 1 edges, MSTs, traversals.</p></a>
-      <a class="mapcard" data-g="⬠" href="#l2"><span class="n">LEVEL 02</span><h3>Planarity</h3><p>Draw it without crossings, or find K₅ / K₃,₃ inside it.</p></a>
-      <a class="mapcard" data-g="χ" href="#l3"><span class="n">LEVEL 03</span><h3>Colouring</h3><p>Fewest colours, Δ + 1, edge colouring, real schedules.</p></a>
-      <a class="mapcard" data-g="P" href="#l4"><span class="n">LEVEL 04</span><h3>Chromatic polynomials</h3><p>Count every colouring, not just the minimum.</p></a>
-      <a class="mapcard" data-g="→" href="#l5"><span class="n">LEVEL 05</span><h3>Shortest paths</h3><p>One source: Dijkstra or Bellman–Ford, by the sign of the weights.</p></a>
-      <a class="mapcard" data-g="D" href="#l6"><span class="n">LEVEL 06</span><h3>All pairs</h3><p>Floyd–Warshall: pivots, matrices, and a predecessor trace.</p></a>
-      <a class="mapcard" data-g="★" href="#l7"><span class="n">LEVEL 07</span><h3>Practice exam</h3><p>Name the object, name the quantity, pick the theorem.</p></a>
-    </div>
+    <div class="mapgrid" id="mapgrid"><!--MAP--></div>
   </div>
 </section>
 
@@ -210,10 +192,10 @@
 <footer class="footer">
   <div class="wrap">
     <h3>Seven levels, one honest footer.</h3>
-    <p><b>Sources:</b> MATH348 complete course notes — Chapter 2 Trees, Chapter 3 Planarity, Chapter 4 Colouring Graphs, Chapter 5 Shortest Path Algorithms, Chromatic Polynomials slides and problem set, Floyd–Warshall slides, Fall 2026 practice exam.</p>
-    <p><b>Conflicts noted:</b> the notes print “χ′(K₅) = 3” beside “χ′(K₅) = 5”; K₅ is odd so χ′ = 5. The DOCX spells “Haken” as “Hakel”; corrected here to Appel &amp; Haken (1976).</p>
-    <p><b>Missing from the text extraction:</b> most graph figures (spanning trees, curricula, Bellman–Ford and Dijkstra exercises, exam graphs) were images in the original files. The worked examples above are the ones your notes spell out; for the rest, reproduce the method on the worked case.</p>
-    <div class="honest">When your slides and this guide disagree, your slides win the exam — but know why.</div>
+    <p><b>Sources:</b> {{meta.sources}}</p>
+    <p><b>Conflicts noted:</b> {{meta.conflicts}}</p>
+    <p><b>Missing from the text extraction:</b> {{meta.figures}}</p>
+    <div class="honest">{{meta.tagline}}</div>
   </div>
 </footer>
 </main>

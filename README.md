@@ -66,13 +66,14 @@ main()
 
 ```bash
 python souq/build.py --init myguide
-# write the subject into myguide/body.html and the LEVELS / QUIZ block of myguide/app.js
+# write the prose into myguide/body.html and the data into myguide/content.json
 python souq/build.py myguide guide.html --title "MATH348 · Graph Theory"
+python souq/build.py --check guide.html
 ```
 
-`head.html` holds the palette, type, spacing, hero cube, ticker, map grid and widget engine, copied byte for byte on every build. `build.py` refuses to write a page whose `<head>` drifted, that carries duplicate ids, an external resource, a leftover placeholder or a JS syntax error — so a passing build is the look guarantee, not a vibe. The seven content rules (one level per source chapter, five-field cards, disclosed quiz distractors) are in `souq/README.md`; read them before writing text, not after.
+`head.html` holds the palette, type, spacing, hero cube, ticker, map grid, and `app.js` holds the widget engine — both are read from `souq/` on every build, so a widget fix reaches guides already shipped and only the prose and data live in your work folder. `build.py` refuses to write a page with an edited `head.html` (`--new-look` records a deliberate one), an unfilled `{{slot}}`, duplicate ids, an external resource, remote CSS or a JS syntax error — so a passing build is the look guarantee, not a vibe. `python souq/test_souq.py` rebuilds a fixture page and compares it to `golden.sha256`, then checks each of those failures still fails. The seven content rules (one level per source chapter, five-field cards, disclosed quiz distractors) are in `souq/README.md`; read them before writing text, not after.
 
-The pack is deliberately separate from `cli.py`: the renderer stays honest and offline for arbitrary sources, and the frozen pack exists for the one look you want repeated exactly.
+The pack is deliberately separate from `cli.py`: `templates/mode_b.html` is the older Mode B page and stays the renderer's default, while the frozen Souq pack exists for the one look you want repeated exactly. Nothing routes between them — pick per request.
 
 ## Debug a run
 
@@ -244,7 +245,7 @@ Then in a browser:
 skill.json        the spec — point another harness at this
 cli.py            extraction, parsing, CLI and HTML assembly
 templates/        mode_a.html and mode_b.html, loaded beside cli.py
-souq/             frozen Souq-edition pack: head.html, body.html, app.js, build.py
+souq/             frozen Souq-edition pack: head.html, head.sha256, body.html, content.json, app.js, build.py, test_souq.py
 llm.py            optional validated AI enrichment (stdlib only)
 verify.py         static/offline checker plus optional Node.js syntax validation
 pyproject.toml    packaging: `resume-pdf` command, dependencies, version

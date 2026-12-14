@@ -1,309 +1,14 @@
 (function () {
 'use strict';
 
-/* ---------------- DATA ---------------- */
+/* ---------------- DATA (injected by build.py from content.json) ---------------- */
 
-const LEVELS = [
-{
-  id: 'l1', num: '01', kicker: 'Chapter 2 · Trees', title: 'Trees & Spanning Trees',
-  stake: 'A tree is the cheapest way to connect everything: no loops, no detours, exactly n − 1 edges. Every later algorithm — MST, Dijkstra, even the Floyd–Warshall backtrack — rides on this one fact.',
-  concepts: [
-    {
-      tag: 'TREE · 01', h: 'Acyclic, tree, forest — and n − 1',
-      eli5: 'A tree is a network with no loops. A forest is several trees that never touch.',
-      analogy: 'A family tree that never marries back into itself: every person is reachable, and there is exactly one route to each.',
-      hood: '<b>Acyclic</b> = no cycles. <b>Tree</b> = connected + acyclic. <b>Forest</b> = acyclic, so its components are trees. The fundamental theorem: T is a tree ⇔ it has no cycles and n − 1 edges ⇔ it is connected and has n − 1 edges ⇔ it is connected and every edge is a bridge ⇔ any two vertices are joined by exactly one path ⇔ it has no cycles, but adding any edge creates exactly one cycle. <b>Corollary:</b> a forest with n vertices and k components has n − k edges.',
-      breaks: '“n − 1 edges” alone is not a tree: take a triangle plus an isolated vertex — 4 vertices, 3 edges, still cyclic. You must also have connected, or acyclic.',
-      teach: 'A forest has 10 vertices and 3 components. How many edges, and why?'
-    },
-    {
-      tag: 'TREE · 02', h: 'Spanning trees, branches and chords',
-      eli5: 'A spanning tree keeps every vertex but throws away edges until nothing is wasted.',
-      analogy: 'Clearing just enough sidewalks that every campus building is reachable — no circular paths, no paving you do not need.',
-      hood: 'A <b>spanning tree</b> is a spanning subgraph that is a tree. An edge of T is a <b>branch</b>; an edge of G not in T is a <b>chord</b>. Every connected graph has a spanning tree, and it has exactly n − 1 edges. Labelled trees on n vertices number n^(n−2) (Cayley); <b>Prüfer sequences</b> of length n − 2 give a bijection, which is how you count them.',
-      breaks: 'Adding a chord to a spanning tree creates exactly one cycle — that is the cycle space, not a mistake. A disconnected graph has a spanning forest, never a spanning tree.',
-      teach: 'A connected graph has 7 vertices and 11 edges. How many branches and how many chords does a spanning tree have?'
-    },
-    {
-      tag: 'TREE · 03', h: 'Minimum spanning trees: Kruskal and Prim',
-      eli5: 'Kruskal keeps taking the cheapest edge that does not close a loop. Prim grows one blob outward from a starting vertex.',
-      analogy: 'After the hurricane you only need enough repaired roads to reach every city — at the lowest total repair cost.',
-      hood: 'Both are <b>greedy</b>. <b>Kruskal:</b> sort edges by weight, add the smallest that creates no circuit (union–find), stop at n − 1 edges. <b>Prim:</b> pick any start, repeatedly add the cheapest edge leaving the current tree. Both yield an MST; ties may give different, equal-weight trees. Kruskal costs O(E log E) for the sort.',
-      breaks: 'Greedy works only with the no-cycle guard: “cheapest edge overall” alone builds a cycle. And an MST minimises total weight — it is not the shortest path between two vertices.',
-      teach: 'Why does Kruskal reject an edge, and how do you know when to stop?'
-    },
-    {
-      tag: 'TREE · 04', h: 'Roots, binary trees, traversals',
-      eli5: 'Root a tree at one vertex and it becomes a hierarchy. Traversals are fixed orders for walking it.',
-      analogy: 'A company org chart: one boss at the top, at most two reports each, read top-down, left-right, or bottom-up.',
-      hood: 'A <b>rooted tree</b> picks a root; <b>depth</b> = branches from root to vertex, root depth 0. A <b>binary tree</b> gives each vertex at most two subtrees, designated left and right. A <b>complete</b> binary tree is full except possibly the bottom level, filled left to right. Traversals: <b>preorder</b> (root, left, right), <b>inorder</b> (left, root, right), <b>postorder</b> (left, right, root), <b>level order</b> (breadth-first). Inorder on a BST prints keys sorted; the BST invariant is L &lt; P &lt; R with no duplicates.',
-      breaks: '“Binary” means at most two children, not exactly two — the notes’ “two children or no children” is a full tree. Inorder only sorts if the BST invariant actually holds.',
-      teach: 'Which traversal of a BST returns sorted order, and what invariant makes that true?'
-    }
-  ],
-  widget: 'kruskal',
-  wTitle: 'Kruskal bench', wDesc: 'Step the sorted edge list. Each edge is accepted unless it closes a cycle. Stop when n − 1 edges are in.',
-  trap: '<b>Exam reflex.</b> An MST answer needs three things: the accepted edge list, the rejected edges with the cycle that blocked them, and the total weight. A picture alone earns part marks.'
-},
-{
-  id: 'l2', num: '02', kicker: 'Chapter 3 · Planarity', title: 'Planarity',
-  stake: 'Planar means drawable on flat paper with no crossings — which is what makes single-layer chips, subway maps and the Four Colour Theorem possible. Two forbidden shapes decide every case.',
-  concepts: [
-    {
-      tag: 'PLANE · 01', h: 'Planar graphs and plane drawings',
-      eli5: 'A graph is planar if you can redraw it on flat paper so no edges cross.',
-      analogy: 'Laying a circuit on one layer of a chip: no wire may cross another, or you need a second layer and pay more.',
-      hood: 'A <b>planar graph</b> admits a drawing in the plane where edges meet only at shared vertices; that drawing is a <b>plane drawing</b> (plane graph). K₄ is planar. K₅ and K₃,₃ are not. The four-station subway puzzle works; the five-station one is K₅ and fails. The three-utilities puzzle is K₃,₃ and fails.',
-      breaks: 'The drawing is not the graph. K₄ drawn with crossed diagonals is still planar — redraw it as a triangle with a centre vertex. A graph can be planar and badly drawn; planarity is a property of the abstract graph.',
-      teach: 'K₄ is drawn with both diagonals crossing. Is it planar, and what does that tell you about drawings?'
-    },
-    {
-      tag: 'PLANE · 02', h: 'Kuratowski and Wagner certificates',
-      eli5: 'K₅ and K₃,₃ are the two forbidden skeletons. If your graph hides one inside, it is not planar.',
-      analogy: 'A smuggled skeleton: subdivide or contract edges until the forbidden shape appears in plain sight.',
-      hood: '<b>Kuratowski (1930):</b> G is planar ⇔ it contains no subgraph homeomorphic to K₅ or K₃,₃. <b>Homeomorphic</b> = both come from the same graph by inserting degree-2 vertices into edges. <b>Wagner:</b> G is planar ⇔ no subgraph contractible to K₅ or K₃,₃ (contract edges instead). The <b>Petersen graph</b> contracts to K₅, so it is non-planar.',
-      breaks: 'These are existence theorems, not fast tests — checking by hand explodes combinatorially. Hopcroft–Tarjan give linear-time planarity testing in software, but you will not run it on paper.',
-      teach: 'What is the difference between homeomorphic (subdivision) and contractible, and which theorem uses each?'
-    },
-    {
-      tag: 'PLANE · 03', h: 'Euler’s formula and the face count',
-      eli5: 'For any connected plane drawing: vertices − edges + faces = 2.',
-      analogy: 'A flat map of countries: count corners, borders and regions — including the outside — and the numbers always balance to 2.',
-      hood: '<b>Faces</b> are the regions a plane drawing cuts the plane into; the unbounded one is the <b>infinite face</b>. <b>Euler:</b> n − m + f = 2 for connected plane graphs. With k components: n − m + f = k + 1. Proof by induction: base m = 0 gives n = 1, f = 1; a tree has m = n − 1, f = 1; otherwise delete a cycle edge, so m and f each drop by one.',
-      breaks: 'Euler’s formula assumes an actual plane drawing. Crossing edges create fake faces and the count fails — use it to prove bounds, not to test planarity.',
-      teach: 'A connected plane graph has 10 vertices, all of degree 3. How many faces? (Start with the handshake lemma.)'
-    },
-    {
-      tag: 'PLANE · 04', h: 'Maximal planar graphs and m ≤ 3n − 6',
-      eli5: 'Push edges in until every face is a triangle; then the edge count tops out at 3n − 6.',
-      analogy: 'A triangulated map: every region is a triangle, so you cannot add another border without a crossing.',
-      hood: '<b>Maximal planar</b> = no edge can be added without losing planarity; every face is a triangle (triangulated). For maximal planar n ≥ 3, <b>m = 3n − 6</b>: every face has 3 boundary edges so 3f = 2m, and Euler gives n − m + 2m/3 = 2. <b>Corollary:</b> any simple planar graph with n ≥ 3 has m ≤ 3n − 6. If G has no triangles, m ≤ 2n − 4.',
-      breaks: 'm ≤ 3n − 6 is necessary, not sufficient: some non-planar graphs satisfy it. And the bound is meaningless for n &lt; 3.',
-      teach: 'Why is m = 3n − 6 only a necessary condition, and what stronger bound applies when there are no triangles?'
-    }
-  ],
-  widget: 'euler',
-  wTitle: 'Euler & planarity bound', wDesc: 'Set vertices and edges for a connected plane graph. The face count and the 3n − 6 ceiling update live.',
-  trap: '<b>Trap that costs marks.</b> “m ≤ 3n − 6, so it is planar” is backwards logic. The bound can only rule a graph OUT. To prove planar you must draw it or contract to neither K₅ nor K₃,₃.'
-},
-{
-  id: 'l3', num: '03', kicker: 'Chapter 4 · Colouring Graphs', title: 'Colouring Graphs',
-  stake: 'Every “these two cannot share a resource” problem is a colouring problem: exams and days, stations and frequencies, variables and registers. The chromatic number is the fewest resources, and it is often small.',
-  concepts: [
-    {
-      tag: 'χ · 01', h: 'Map colouring and the chromatic number',
-      eli5: 'Colour vertices so joined vertices differ. χ is the fewest colours that works.',
-      analogy: 'Colouring a map so neighbouring countries differ — four colours are always enough.',
-      hood: 'A map becomes its <b>dual graph</b>: countries are vertices, shared borders are edges. A <b>k-colouring</b> uses k colours properly; G is <b>k-colourable</b>; <b>χ(G)</b> is the smallest such k, and G is <b>k-chromatic</b> if χ = k. Facts: χ ≤ n; χ = 1 ⇔ null graph; χ(Pₙ) = 2 for n &gt; 1; χ(Cₙ) = 2 for even n, 3 for odd n &gt; 2; χ(Kₙ) = n; bipartite ⇒ 2; every tree with ≥ 2 vertices ⇒ 2. <b>Appel–Haken (1976):</b> every map — hence every planar graph — is 4-colourable. South America needs exactly 4 because Brazil, Bolivia, Paraguay and Argentina mutually border: a K₄.',
-      breaks: 'Four is a worst case, not a target. Most planar graphs need fewer, and deciding 3-colourability of planar graphs is NP-complete even though 4 always suffices.',
-      teach: 'Why does the South America map need exactly four colours, and which four countries force it?'
-    },
-    {
-      tag: 'χ · 02', h: 'The Δ + 1 bound and greedy colouring',
-      eli5: 'If the busiest vertex has Δ neighbours, Δ + 1 colours always suffice.',
-      analogy: 'At a party each guest knows at most Δ people, so Δ + 1 name-tag colours guarantee no two friends match.',
-      hood: 'If Δ is the maximum degree then G is (Δ + 1)-colourable, so <b>χ(G) ≤ Δ(G) + 1</b>. Induction: remove v, colour G − v with at most Δ(G − v) + 1 colours. If Δ(G) = Δ(G − v), one of the Δ + 1 colours is unused by v’s ≤ Δ neighbours. If Δ(G − v) &lt; Δ(G), give v a fresh colour; Δ(G − v) + 2 ≤ Δ(G) + 1. <b>Brooks</b> tightens this to χ ≤ Δ unless G is Kₙ or an odd cycle. <b>Welsh–Powell:</b> sort vertices by descending degree, then greedily assign the lowest colour unused by coloured neighbours — always valid, not always optimal.',
-      breaks: 'The bound is loose: bipartite graphs have χ = 2 for any Δ. Greedy order changes the result, and no backtracking means you can spend Δ + 1 colours on a 3-chromatic graph.',
-      teach: 'Where exactly in the induction proof does the degree bound guarantee a free colour for v?'
-    },
-    {
-      tag: 'χ · 03', h: 'Applications: exams, frequencies, registers',
-      eli5: 'Any “these two cannot happen together” system is a graph; χ is the fewest slots it needs.',
-      analogy: 'An exam timetable: courses are vertices, shared students are edges, colours are days.',
-      hood: '<b>Exam scheduling:</b> vertices = courses, edge when a student takes both; χ = minimum days, and equal-colour exams share a day. <b>Frequency assignment:</b> vertices = stations, edge when too close to reuse a frequency; χ = minimum frequencies. Also aircraft scheduling, register allocation, and Sudoku (cell = vertex, edge if same row, column or block; χ = 9).',
-      breaks: 'Real timetables add room capacity, time windows and fairness the graph does not encode. χ is a lower bound on resources, not a finished schedule.',
-      teach: 'Courses A, B, C: one student takes A+B, another takes B+C. Draw the conflict graph and give χ.'
-    },
-    {
-      tag: 'χ · 04', h: 'Edge colouring and Vizing’s theorem',
-      eli5: 'Colour edges so edges meeting at a vertex differ. The chromatic index χ′ is the fewest colours.',
-      analogy: 'Train tracks at a platform: tracks that meet cannot carry the same colour.',
-      hood: '<b>k-edge-colourable</b> means edges coloured with k colours, adjacent edges different; <b>χ′(G)</b> is the minimum. <b>Vizing (1964):</b> Δ ≤ χ′ ≤ Δ + 1 for simple graphs. Cycles: χ′ = 2 (even), 3 (odd). Complete: χ′(Kₙ) = n for odd n, n − 1 for even n. <b>König (1916):</b> bipartite ⇒ χ′ = Δ. Class 1 means χ′ = Δ, class 2 means χ′ = Δ + 1; deciding the class is NP-hard.',
-      breaks: 'The notes print “χ′(K₅) = 3” beside “χ′(K₅) = 5”. K₅ is odd, so χ′ = 5 — trust the rule, not the typo. And Vizing bounds χ′ without handing you the colouring efficiently.',
-      teach: 'What are the only two possible values of χ′ for a simple graph, and which graphs hit the lower one exactly?'
-    }
-  ],
-  widget: 'colour',
-  wTitle: 'Colouring playground', wDesc: 'Click a vertex to cycle its colour. Conflicts flash coral. Find the fewest colours that leave no conflict.',
-  trap: '<b>Exam reflex.</b> Write the conflict graph before you colour anything. χ answers “how many resources”, P_G(k) answers “how many assignments” — never swap them.'
-},
-{
-  id: 'l4', num: '04', kicker: 'Chromatic Polynomials · slides + problem set', title: 'Chromatic Polynomials',
-  stake: 'χ tells you whether k colours are enough. P_G(k) tells you how many ways. That extra information is what exam questions on deletion–contraction and coefficient-reading are really testing.',
-  concepts: [
-    {
-      tag: 'P · 01', h: 'Counting colourings: P_G(k)',
-      eli5: 'P_G(k) counts how many proper colourings exist when you have k named colours.',
-      analogy: 'χ asks “can I colour it?”; P_G(k) asks “in how many different ways?” for every k.',
-      hood: 'P_G(k) is the number of proper vertex colourings with k labelled colours; it is a <b>polynomial in k of degree n</b>. Properties: leading coefficient 1; coefficient of k^(n−1) is −|E|; P_G(k) = 0 for integer k &lt; χ(G); P_G(k) &gt; 0 for k ≥ χ(G); and <b>χ(G) = min{k ∈ ℕ : P_G(k) &gt; 0}</b>. Formulas: null graph kⁿ; Kₙ = k(k−1)…(k−n+1); path or tree = k(k−1)^(n−1); cycle Cₙ = (k−1)ⁿ + (−1)ⁿ(k−1); disconnected = product over components.',
-      breaks: 'Colours are labelled: swapping two colours is a different colouring, so the count is large. And a graph with a loop has P_G(k) = 0 for every k, which the simple-graph formulas hide.',
-      teach: 'How do you read χ(G) off P_G(k), and what does the coefficient of k^(n−1) tell you?'
-    },
-    {
-      tag: 'P · 02', h: 'Deletion–contraction',
-      eli5: 'Pick an edge: count colourings without it, then subtract the ones where its endpoints match.',
-      analogy: 'Count every seating, then remove the arrangements where the two rivals sit together.',
-      hood: 'For edge e = uv: <b>P_G(k) = P_{G−e}(k) − P_{G/e}(k)</b>. G − e allows u and v to match; G/e contracts them, forcing a match; the matching colourings of G − e are exactly the colourings of G/e. Recurse to base cases. <b>K₃</b> = P₃ − K₂ = k(k−1)² − k(k−1) = k(k−1)(k−2). <b>C₄</b> = P₄ − K₃ = k(k−1)³ − k(k−1)(k−2) = (k−1)⁴ + (k−1).',
-      breaks: 'The recursion branches exponentially; the edge you pick changes the work, not the answer. It is a proof and counting tool, not a fast algorithm (#P-hard in general).',
-      teach: 'Why subtract P_{G/e}, and exactly which colourings does that remove?'
-    },
-    {
-      tag: 'P · 03', h: 'Evaluating and applying the polynomial',
-      eli5: 'Plug in a number of colours and the polynomial gives the exact number of valid colourings.',
-      analogy: 'A recipe scaled to k servings — the same formula holds for every k.',
-      hood: 'C₄ with 3 colours: P(3) = 2⁴ + 2 = <b>18</b>. K₆ with 7 colours: 7·6·5·4·3·2 = <b>5040</b>. K_{1,5} with 7: 7·6⁵ = <b>54,432</b>. Wheel Wₙ (hub plus Cₙ₋₁): P_{Wₙ}(k) = k·P_{Cₙ₋₁}(k−1). Two graphs joined at one cut vertex v: P_G(k) = P_{G₁}(k)·P_{G₂}(k)/k. Adding an edge can only reduce the count.',
-      breaks: 'P(χ) is positive but tiny, and the counts grow fast — evaluate carefully (and note P(k) grows like kⁿ). The polynomial also does not tell you which colouring to use.',
-      teach: 'Why must P_G(k) = 0 for every k below χ(G), while P_G(χ(G)) &gt; 0?'
-    },
-    {
-      tag: 'P · 04', h: 'Reading structure back out',
-      eli5: 'Degree, coefficients and roots give back the vertex count, edge count and chromatic number.',
-      analogy: 'A fingerprint: the shape of the polynomial identifies the graph’s basic facts.',
-      hood: 'For P_G(k) = k⁵ − 6k⁴ + 13k³ − 12k² + 4k: degree 5 ⇒ <b>n = 5</b>; coefficient of k⁴ = −6 ⇒ <b>m = 6</b>; evaluate P(1), P(2), … to find the first positive value, which is <b>χ</b>. Integer roots are colour counts at which no proper colouring exists.',
-      breaks: 'Two non-isomorphic graphs can share a chromatic polynomial, so it does not identify the graph. Use it for counts and χ, never for reconstruction.',
-      teach: 'Given P_G(k) = k⁴ − 4k³ + 5k² − 2k, state n, m and χ. Which coefficient gives which?'
-    }
-  ],
-  widget: 'poly',
-  wTitle: 'Chromatic polynomial evaluator', wDesc: 'Choose a graph family, n and k. The formula, the count and χ update together — including the zero cases below χ.',
-  trap: '<b>Trap that costs marks.</b> P_G(k) counts labelled colourings. “How many colourings up to renaming colours” is P_G(k)/k! only in special cases — do not divide unless the question says so.'
-},
-{
-  id: 'l5', num: '05', kicker: 'Chapter 5 · Shortest Path Algorithms', title: 'Dijkstra & Bellman–Ford',
-  stake: 'One source, many destinations. The sign of the weights decides the algorithm: non-negative buys Dijkstra’s speed; negative forces Bellman–Ford’s patience and its negative-cycle detector.',
-  concepts: [
-    {
-      tag: 'PATH · 01', h: 'Weighted digraphs and the problem',
-      eli5: 'Give every road a cost and find the cheapest route from a source to every other point.',
-      analogy: 'Google Maps: the weight can be minutes or tolls, not just metres.',
-      hood: 'An <b>edge-weighted digraph</b> puts a weight on each directed edge; a <b>shortest path</b> from s to t is a directed path of minimum total weight. Paths respect direction; weights can be time or cost; if t is unreachable, no shortest path exists. Three families: <b>Bellman–Ford</b> (single source, negative weights allowed), <b>Dijkstra</b> (single source, no negative edges, faster), <b>Floyd–Warshall</b> (all pairs, negative weights allowed without negative cycles).',
-      breaks: 'A negative cycle makes “shortest” undefined: loop forever and the total keeps falling. Reachability is a precondition, not a detail.',
-      teach: 'Which algorithm allows negative weights for one source, and which one cannot?'
-    },
-    {
-      tag: 'PATH · 02', h: 'Dijkstra: settle the closest, then relax',
-      eli5: 'Always settle the closest unsettled vertex next, then relax the edges leaving it.',
-      analogy: 'Ripples from the source: the nearest shore is reached first, and you never revisit a shore already reached.',
-      hood: 'Keep <b>dist[]</b> (0 at source, ∞ elsewhere), <b>P[]</b> predecessors (null initially), a queue Q and settled set S. Repeat: pop v with smallest dist not in S; add to S; for each edge v→u, if dist(v) + w(v,u) &lt; dist(u), update dist(u) and P(u) = v. In the notes’ worked graph (source 1): final distances 1→2 = 12 (1→5→4→2), 1→3 = 11 (1→5→3), 1→4 = 9 (1→5→4), 1→5 = 4.',
-      breaks: 'One negative edge breaks “settled means final”: a later path can undercut a settled vertex. Ties in dist need a deterministic rule or the trace varies.',
-      teach: 'In the worked example, why is 1→2 equal to 12 and not the direct edge of weight 15?'
-    },
-    {
-      tag: 'PATH · 03', h: 'Bellman–Ford: relax everything, V − 1 times',
-      eli5: 'Repeat “can I get there cheaper through this edge?” for every edge, V − 1 times; one more pass detects a negative cycle.',
-      analogy: 'A rumour spreading: each round every edge passes on the best fare it currently knows.',
-      hood: 'Keep dist[] and a predecessor map; relax all edges V − 1 times. A further pass that still improves something proves a negative cycle. Complexity O(VE). In the notes’ 6-vertex graph with negative edges, the result converges to dist S = 0, A = 5, B = 5, C = 7, D = 9, E = 8.',
-      breaks: 'V − 1 rounds are the worst case; the example converges earlier, so stopping early is an optimisation, not the rule. With a negative cycle the distances are undefined, not merely wrong.',
-      teach: 'Why V − 1 passes, and what does one extra improving pass prove?'
-    }
-  ],
-  widget: 'dijkstra',
-  wTitle: 'Dijkstra stepper', wDesc: 'The notes’ 5-vertex digraph. Each step settles one vertex and relaxes its outgoing edges — watch dist and P change.',
-  trap: '<b>Exam reflex.</b> Every shortest-path answer needs the Dist vector, the P vector, and the final path written out. A bare number loses the method marks.'
-},
-{
-  id: 'l6', num: '06', kicker: 'Floyd–Warshall · all-pairs slides', title: 'Floyd–Warshall: All Pairs',
-  stake: 'When you need every pair, one source at a time is wasteful. Floyd–Warshall lets each vertex take a turn as the only allowed intermediate stop — a dynamic program with three nested loops.',
-  concepts: [
-    {
-      tag: 'FW · 01', h: 'The pivot recurrence',
-      eli5: 'Take turns allowing one more vertex to be an intermediate stop on every route.',
-      analogy: 'Flight hubs: first only hub A may connect flights, then A and B, then A, B and C.',
-      hood: '<b>D^(k)[i][j] = min(D^(k−1)[i][j], D^(k−1)[i][k] + D^(k−1)[k][j])</b>. When routing through k strictly improves, set <b>Π^(k)[i][j] = Π^(k−1)[k][j]</b>. Time O(|V|³), space O(|V|²); negative weights allowed only with no negative cycle. Row k and column k never change, and diagonal entries stay 0.',
-      breaks: 'A negative cycle makes some distances −∞ and the matrix meaningless. And the recurrence allows ONE pivot per round — using the updated row within the same round is a different (wrong) algorithm.',
-      teach: 'Why can allowing one more pivot k never increase any distance?'
-    },
-    {
-      tag: 'FW · 02', h: 'Init, sweep, backtrack',
-      eli5: 'Fill the matrix, sweep every pivot, then follow the predecessor matrix backwards to rebuild a route.',
-      analogy: 'A relay baton passed back from the destination until it reaches the source.',
-      hood: 'Init: D[i][i] = 0; D[i][j] = the minimum weight among parallel edges, ∞ if no edge; Π[i][j] = i if edge (i,j) exists, else none. For each pivot k, relax all pairs (i,j). Worked example: final D[A][D] = 6 with path A→B→C→D (3+2+1); D[B][A] = 7 with path B→C→D→A (2+1+4); D[C][A] = 5 via D.',
-      breaks: 'D gives cost, Π gives route — you need both. An unchanged D cell does not guarantee an unchanged Π cell, and you must read Π backwards from the destination.',
-      teach: 'Using the final Π matrix, rebuild A→D one step at a time from the destination.'
-    },
-    {
-      tag: 'FW · 03', h: 'Which algorithm when',
-      eli5: 'One source: Dijkstra or Bellman–Ford. Every pair: Floyd–Warshall.',
-      analogy: 'A single delivery route versus a full fare table between all cities.',
-      hood: 'Dijkstra O(E log V) with a heap and no negative weights; Bellman–Ford O(VE) with negative weights and negative-cycle detection; Floyd–Warshall O(V³) for all pairs with negative weights allowed (no negative cycles). Choose by source count, sign of weights and density.',
-      breaks: 'Running Dijkstra V times costs O(VE log V), which beats Floyd–Warshall on sparse graphs — “all pairs” does not automatically mean Floyd–Warshall.',
-      teach: 'A sparse graph, all pairs, no negative weights: which is faster in practice, and why?'
-    }
-  ],
-  widget: 'floyd',
-  wTitle: 'Floyd–Warshall matrix stepper', wDesc: 'The 4-vertex example from the slides. Each pivot updates D and Π; changed cells are outlined.',
-  trap: '<b>Trap that costs marks.</b> Row k and column k must stay unchanged during pivot k. If your trace edits them, you have mixed the old and new matrices.'
-},
-{
-  id: 'l7', num: '07', kicker: 'Practice exam · Fall 2026 synthesis', title: 'Practice Exam & Synthesis',
-  stake: 'The paper does not ask for definitions; it asks you to classify a problem, pick the theorem, and show the working. Most lost marks come from answering the wrong quantity.',
-  concepts: [
-    {
-      tag: 'EXAM · 01', h: 'Read the question before you compute',
-      eli5: 'Name the object, name the quantity asked, then pick the theorem that produces that quantity.',
-      analogy: 'A triage nurse: classify before treating.',
-      hood: 'Planarity → Kuratowski/Wagner or Euler bounds. Colouring → χ formulas and Δ + 1. Polynomials → deletion–contraction or a known family formula. Shortest paths → Dijkstra, Bellman–Ford or Floyd–Warshall, with Dist and P shown at every iteration.',
-      breaks: 'Answering χ′ when χ was asked, MST cost when a path was asked, or P(k) when χ was asked are the three classic misreads. Underline the noun in the question.',
-      teach: '“Find the chromatic polynomial and the chromatic number.” Which do you compute first, and why?'
-    },
-    {
-      tag: 'EXAM · 02', h: 'The practice-paper patterns',
-      eli5: 'The paper repeats: schedule with colours, compute χ′, evaluate polynomials, verify Euler, run an all-pairs algorithm.',
-      analogy: 'A cover band: the songs are known, only the key changes.',
-      hood: '<b>Exercise 1</b> camera scheduling = conflict graph + χ. <b>Exercise 2</b> chromatic index and polynomials, then 7-colour counts. <b>Exercise 3</b> χ of given graphs. <b>Exercise 4</b> draw a plane graph, label regions, verify V − E + R = 2, show Petersen is non-planar. <b>Exercise 5</b> Floyd–Warshall all pairs. <b>Exercise 6</b> Dijkstra and Bellman–Ford from v₁ to v₆ with Dist and P per iteration.',
-      breaks: 'The exam graphs are images in the source PDFs. Reproduce the method on the worked examples rather than guessing a missing figure — and say which quantities you are tracking.',
-      teach: 'Which four artefacts must every shortest-path answer show?'
-    },
-    {
-      tag: 'EXAM · 03', h: 'The 60-second synthesis',
-      eli5: 'Connect, triangulate, colour, count, route — five moves cover the course.',
-      analogy: 'A toolkit where each tool has one job and one failure mode.',
-      hood: 'Trees give the cheapest connection with n − 1 edges. Planarity bounds m and enables 4-colouring. χ gives the minimum resources, P_G(k) counts them. Dijkstra, Bellman–Ford and Floyd–Warshall give cheapest routes under different weight rules.',
-      breaks: 'The tools are not interchangeable: a planarity bound on a non-planar graph, or Dijkstra on negative weights, gives confident nonsense.',
-      teach: 'Say the five moves, and one failure mode for each, out loud in 60 seconds.'
-    }
-  ],
-  widget: 'reorder',
-  wTitle: 'Algorithm-order sandbox', wDesc: 'Put the Dijkstra pipeline back in order. Wrong order is rejected — order changes the result.',
-  trap: '<b>Exam reflex.</b> If the question says “for each iteration, give Dist and P”, write both vectors every row. A single final answer is an incomplete answer.'
-}
-];
-
-const QUIZ = [
-  { q: 'A tree on n vertices has how many edges?', a: ['n', 'n − 1', 'n + 1', '2n − 2'], c: 1, lv: 1, why: 'Connected + acyclic forces exactly n − 1 edges.' },
-  { q: 'A forest with n vertices and k components has how many edges?', a: ['n − k', 'n − 1', 'k − 1', 'n + k'], c: 0, lv: 1, why: 'Each tree component contributes (size − 1); summing gives n − k.' },
-  { q: 'An edge of G that is not in a given spanning tree T is called a…', a: ['branch', 'chord', 'bridge', 'loop'], c: 1, lv: 1, why: 'Edges of T are branches; the rest are chords.' },
-  { q: 'Kruskal accepts the next-smallest edge unless it…', a: ['is a bridge', 'creates a cycle', 'has maximum weight', 'touches the root'], c: 1, lv: 1, why: 'The no-circuit guard is what makes the greedy choice safe.' },
-  { q: 'Prim’s algorithm grows the tree from…', a: ['the highest-degree vertex', 'one arbitrary start vertex', 'the lightest edge', 'the root of a BST'], c: 1, lv: 1, why: 'Prim adds the cheapest edge leaving the current tree, starting anywhere.' },
-  { q: 'An inorder traversal of a binary search tree returns…', a: ['the root first', 'keys in sorted order', 'leaves first', 'a random order'], c: 1, lv: 1, why: 'Left < parent < right, so inorder is ascending.' },
-
-  { q: 'Which pair of graphs is non-planar?', a: ['K₃ and K₄', 'K₅ and K₃,₃', 'C₄ and P₄', 'K₂,₂ and K₃'], c: 1, lv: 2, why: 'Kuratowski’s two forbidden graphs are K₅ and K₃,₃.' },
-  { q: 'Euler’s formula for a connected plane graph is…', a: ['n − m + f = 1', 'n − m + f = 2', 'n + m − f = 2', 'n − m − f = 2'], c: 1, lv: 2, why: 'Vertices − edges + faces = 2.' },
-  { q: 'A maximal planar graph with n ≥ 3 vertices has m = …', a: ['2n − 4', '3n − 6', 'n − 1', '3n − 3'], c: 1, lv: 2, why: 'Every face is a triangle, so 3f = 2m and Euler gives m = 3n − 6.' },
-  { q: 'If a planar graph has no triangles, then m ≤ …', a: ['2n − 4', '3n − 6', 'n − 1', '4n − 8'], c: 0, lv: 2, why: 'Every face has at least 4 edges, giving the stronger bound 2n − 4.' },
-  { q: 'A connected plane graph has 10 vertices all of degree 3. How many faces?', a: ['5', '6', '7', '8'], c: 2, lv: 2, why: 'Handshake: 2m = 30 ⇒ m = 15; f = 2 − n + m = 7.' },
-
-  { q: 'χ(K₆) = ?', a: ['3', '5', '6', '7'], c: 2, lv: 3, why: 'Every pair is adjacent, so all n colours are needed.' },
-  { q: 'χ(C₅) = ?', a: ['2', '3', '4', '5'], c: 1, lv: 3, why: 'Odd cycles need 3; even cycles need 2.' },
-  { q: 'Every tree with at least 2 vertices is…', a: ['1-chromatic', '2-chromatic', '3-chromatic', 'Δ-chromatic'], c: 1, lv: 3, why: 'Trees are bipartite, so two colours alternate by level.' },
-  { q: 'The Δ + 1 theorem guarantees…', a: ['χ = Δ + 1', 'χ ≤ Δ + 1', 'χ ≥ Δ + 1', 'χ′ = Δ + 1'], c: 1, lv: 3, why: 'A bound, not an equality: χ can be much smaller.' },
-  { q: 'Welsh–Powell first sorts vertices by…', a: ['ascending degree', 'descending degree', 'label', 'edge weight'], c: 1, lv: 3, why: 'Highest-degree vertices are coloured first.' },
-  { q: 'Vizing’s theorem says Δ ≤ χ′ ≤ …', a: ['Δ + 1', 'Δ + 2', '2Δ', 'n'], c: 0, lv: 3, why: 'For simple graphs, χ′ is either Δ or Δ + 1.' },
-  { q: 'König’s theorem: for a bipartite graph, χ′ = ?', a: ['Δ', 'Δ + 1', 'n', 'χ'], c: 0, lv: 3, why: 'Bipartite graphs are class 1: χ′ equals the maximum degree.' },
-
-  { q: 'For a tree on n vertices, P_T(k) = ?', a: ['kⁿ', 'k(k−1)ⁿ⁻¹', 'k(k−1)ⁿ', '(k−1)ⁿ'], c: 1, lv: 4, why: 'Root has k choices; every other vertex differs from its parent.' },
-  { q: 'P_{C₄}(k) = ?', a: ['k(k−1)³', '(k−1)⁴ + (k−1)', 'k(k−1)(k−2)', 'k⁴'], c: 1, lv: 4, why: 'The cycle formula gives (k−1)⁴ + (−1)⁴(k−1).' },
-  { q: 'Deletion–contraction says P_G(k) = ?', a: ['P_{G−e} + P_{G/e}', 'P_{G−e} − P_{G/e}', 'P_{G/e} − P_{G−e}', 'P_{G−e} · P_{G/e}'], c: 1, lv: 4, why: 'Subtract the colourings where the endpoints match.' },
-  { q: 'deg P_G(k) equals…', a: ['|E|', 'n', 'χ(G)', 'Δ'], c: 1, lv: 4, why: 'The polynomial has degree equal to the number of vertices.' },
-  { q: 'The coefficient of k^(n−1) in P_G(k) is…', a: ['−|E|', '|E|', '−n', '1'], c: 0, lv: 4, why: 'That coefficient is minus the number of edges.' },
-  { q: 'P_{C₄}(3) = ?', a: ['12', '18', '24', '36'], c: 1, lv: 4, why: '2⁴ + 2 = 18 proper colourings with 3 labelled colours.' },
-
-  { q: 'Dijkstra’s algorithm requires…', a: ['negative weights', 'non-negative weights', 'a bipartite graph', 'a tree'], c: 1, lv: 5, why: 'A negative edge breaks the “settled is final” guarantee.' },
-  { q: 'Bellman–Ford runs in…', a: ['O(V)', 'O(E)', 'O(VE)', 'O(V³)'], c: 2, lv: 5, why: 'V − 1 rounds, each relaxing every edge.' },
-  { q: 'Floyd–Warshall runs in…', a: ['O(V²)', 'O(V³)', 'O(VE)', 'O(E log V)'], c: 1, lv: 6, why: 'Three nested loops over vertices.' },
-  { q: 'In Floyd–Warshall, a path is rebuilt from…', a: ['the distance matrix alone', 'the predecessor matrix Π', 'the edge list', 'the diagonal'], c: 1, lv: 6, why: 'D gives cost; Π gives the route, read backwards.' },
-  { q: 'During pivot k, which entries stay unchanged?', a: ['row k and column k', 'row i and column j', 'only the diagonal', 'every entry'], c: 0, lv: 6, why: 'Pivot k uses itself, so its row and column cannot improve.' }
-];
+const C = window.SOUQ_CONTENT || {};
+const META = C.meta || {};
+const LEVELS = Array.isArray(C.levels) ? C.levels : [];
+const QUIZ = Array.isArray(C.quiz) ? C.quiz : [];
+const W = C.widgets || {};
+const STORE = String(META.storeKey || 'guide').replace(/[^a-z0-9_-]/gi, '-');
 
 /* ---------------- HELPERS ---------------- */
 
@@ -346,8 +51,8 @@ function widgetShell(n, L) {
       break;
     case 'euler':
       inner = `<div class="toolbar">
-          <label class="mini">vertices V <input type="range" id="eV" min="3" max="20" value="6" style="width:120px"></label>
-          <label class="mini">edges E <input type="range" id="eE" min="2" max="60" value="11" style="width:120px"></label>
+          <label class="mini">vertices V <input type="range" id="eV" min="3" max="20" value="${(W.euler || {}).v || 6}" style="width:120px"></label>
+          <label class="mini">edges E <input type="range" id="eE" min="2" max="60" value="${(W.euler || {}).e || 11}" style="width:120px"></label>
           <span class="mini" id="eCount"></span>
         </div>
         <div class="wgrid">
@@ -453,11 +158,11 @@ function buildLevels() {
 
 /* ---------------- KRUSKAL ---------------- */
 
-const K_EDGES = [
-  ['A', 'B', 1], ['C', 'D', 1], ['B', 'C', 2], ['D', 'E', 2],
-  ['A', 'C', 3], ['E', 'F', 3], ['C', 'F', 4], ['B', 'E', 5], ['A', 'F', 6]
-];
-const K_POS = { A: [60, 60], B: [180, 60], C: [180, 170], D: [320, 170], E: [420, 60], F: [470, 140] };
+const KW = W.kruskal || {};
+const K_EDGES = KW.edges || [];
+const K_POS = KW.pos || {};
+const K_N = Object.keys(K_POS).length;
+const K_TARGET = Math.max(0, K_N - 1);
 let kState = null;
 
 function kInit() {
@@ -468,7 +173,7 @@ function kInit() {
 function kFind(x) { while (kState.parent[x] !== x) { kState.parent[x] = kState.parent[kState.parent[x]]; x = kState.parent[x]; } return x; }
 
 function kStep() {
-  if (!kState || kState.i >= K_EDGES.length || kState.accepted.length >= 5) return false;
+  if (!kState || kState.i >= K_EDGES.length || kState.accepted.length >= K_TARGET) return false;
   const [u, v, w] = K_EDGES[kState.i++];
   const ru = kFind(u), rv = kFind(v);
   const ok = ru !== rv;
@@ -499,9 +204,9 @@ function kRender() {
     return `<div style="font-family:var(--mono);font-size:12.5px;padding:.12rem 0">${st} ${u}–${v} <span class="muted">w=${w}</span></div>`;
   }).join('');
   const cnt = $('#kCount');
-  if (cnt) cnt.textContent = `${kState.accepted.length} / 5 edges · total ${kState.total}`;
+  if (cnt) cnt.textContent = `${kState.accepted.length} / ${K_TARGET} edges · total ${kState.total}`;
   const sum = $('#kSum');
-  if (sum) sum.innerHTML = kState.accepted.length >= 5 ? `<b>MST complete.</b> Total weight ${kState.total}.` : `Accepted so far: <b>${kState.total}</b>`;
+  if (sum) sum.innerHTML = kState.accepted.length >= K_TARGET ? `<b>MST complete.</b> Total weight ${kState.total}.` : `Accepted so far: <b>${kState.total}</b>`;
   const log = $('#kLog');
   if (log) {
     log.style.display = kState.log.length ? 'block' : 'none';
@@ -541,15 +246,18 @@ function eBind() {
 
 /* ---------------- COLOURING ---------------- */
 
-const C_EDGES = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [0, 2]];
-const C_FILL = ['#FFFDF7', '#D9FF5B', '#BEE7FF', '#FF6B4A', '#B79CFF'];
-const C_NAME = ['—', 'lime', 'sky', 'coral', 'violet'];
-let cCols = [0, 0, 0, 0, 0];
+const CW = W.colour || {};
+const C_N = CW.n || 5;
+const C_EDGES = CW.edges || [];
+const C_PAL = CW.palette || [];
+const C_FILL = ['#FFFDF7'].concat(C_PAL.map(function (p) { return p[1]; }));
+const C_NAME = ['—'].concat(C_PAL.map(function (p) { return p[0]; }));
+let cCols = new Array(C_N).fill(0);
 
 function cRender() {
   const box = $('#cSvg'); if (!box) return;
   const cx = 170, cy = 145, r = 100;
-  const pts = [0, 1, 2, 3, 4].map(i => [cx + r * Math.cos(-Math.PI / 2 + i * 2 * Math.PI / 5), cy + r * Math.sin(-Math.PI / 2 + i * 2 * Math.PI / 5)]);
+  const pts = Array.from({ length: C_N }, (_, i) => [cx + r * Math.cos(-Math.PI / 2 + i * 2 * Math.PI / C_N), cy + r * Math.sin(-Math.PI / 2 + i * 2 * Math.PI / C_N)]);
   const conflicted = new Set();
   C_EDGES.forEach(([a, b]) => { if (cCols[a] && cCols[a] === cCols[b]) { conflicted.add(a); conflicted.add(b); } });
   const lines = C_EDGES.map(([a, b]) => {
@@ -564,7 +272,7 @@ function cRender() {
   box.querySelectorAll('.cv').forEach(c => {
     const i = +c.dataset.v;
     const set = () => {
-      cCols[i] = (cCols[i] + 1) % 5;
+      cCols[i] = (cCols[i] + 1) % (C_PAL.length + 1);
       cRender();
       document.querySelector(`#cSvg .cv[data-v="${i}"]`)?.focus();
     };
@@ -582,7 +290,7 @@ function cRender() {
   } else {
     v.innerHTML = `<b style="background:var(--lime)">Proper colouring with ${used.size} colour${used.size === 1 ? '' : 's'}.</b> χ of this graph is 3, so 2 colours can never work.`;
   }
-  $('#cHint').innerHTML = 'This graph is C₅ plus the chord 0–2, which contains a triangle. χ = 3.';
+  $('#cHint').innerHTML = CW.hint || '';
   const log = $('#cLog');
   if (log) log.innerHTML = `<div>colours: ${cCols.map((x, i) => `${i}=${C_NAME[x]}`).join(' · ')}</div><div>${conflicted.size ? '<span class="bad">conflict edges present</span>' : '<span class="ok">no adjacent pair shares a colour</span>'}</div>`;
 }
@@ -610,6 +318,10 @@ function pRender() {
   if (log) log.innerHTML = `<div>${formula} with n=${n}, k=${k} → <span class="${value ? 'ok' : 'bad'}">${value}</span></div><div>χ = ${chi}; P(k) ${value ? '&gt; 0' : '= 0'} at k=${k}</div>`;
 }
 
+function cBind() {
+  $('#cReset')?.addEventListener('click', () => { cCols = new Array(C_N).fill(0); cRender(); });
+}
+
 function pBind() {
   $('#pFam')?.addEventListener('click', e => {
     const b = e.target.closest('button[data-v]'); if (!b) return;
@@ -623,17 +335,19 @@ function pBind() {
 
 /* ---------------- DIJKSTRA ---------------- */
 
-const D_V = ['1', '2', '3', '4', '5'];
-const D_E = [['1', '2', 15], ['1', '5', 4], ['2', '3', 3], ['2', '4', 3], ['3', '4', 2], ['4', '2', 3], ['5', '3', 7], ['5', '4', 5]];
-const D_POS = { '1': [40, 130], '2': [190, 60], '3': [360, 110], '4': [280, 210], '5': [150, 200] };
+const DW = W.dijkstra || {};
+const D_V = DW.vertices || [];
+const D_E = DW.edges || [];
+const D_POS = DW.pos || {};
 let dSteps = [], dAt = 0;
 
 function dBuild() {
-  const dist = { '1': 0, '2': Infinity, '3': Infinity, '4': Infinity, '5': Infinity };
-  const P = { '1': null, '2': null, '3': null, '4': null, '5': null };
+  const dist = {}, P = {};
+  D_V.forEach(function (v) { dist[v] = Infinity; P[v] = null; });
+  if (D_V.length) dist[D_V[0]] = 0;
   const S = new Set();
   const steps = [];
-  for (let r = 0; r < 5; r++) {
+  for (let r = 0; r < D_V.length; r++) {
     let v = null;
     D_V.forEach(x => { if (!S.has(x) && (v === null || dist[x] < dist[v])) v = x; });
     if (v === null) break;
@@ -653,8 +367,11 @@ function dRender() {
   const t = $('#dTable'); if (!t) return;
   if (!dSteps.length) dBuild();
   const s = dSteps[Math.max(0, dAt - 1)];
-  const dist = s ? s.dist : { '1': 0, '2': Infinity, '3': Infinity, '4': Infinity, '5': Infinity };
-  const P = s ? s.P : { '1': null, '2': null, '3': null, '4': null, '5': null };
+  const blankDist = {}, blankP = {};
+  D_V.forEach(function (v) { blankDist[v] = Infinity; blankP[v] = null; });
+  if (D_V.length) blankDist[D_V[0]] = 0;
+  const dist = s ? s.dist : blankDist;
+  const P = s ? s.P : blankP;
   t.innerHTML = `<table class="tbl"><thead><tr><th>step</th>${D_V.map(v => `<th>${v}</th>`).join('')}</tr></thead><tbody>
     <tr><td>dist</td>${D_V.map(v => `<td>${dist[v] === Infinity ? '∞' : dist[v]}</td>`).join('')}</tr>
     <tr><td>P</td>${D_V.map(v => `<td>${P[v] || '–'}</td>`).join('')}</tr>
@@ -673,7 +390,7 @@ function dRender() {
     }).join('');
     svg.innerHTML = `<svg viewBox="0 0 420 270" class="diagram"><defs><marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#9C9484"/></marker></defs>${lines}${nodes}</svg>`;
   }
-  $('#dCount').textContent = s ? `settled ${s.S.length} / 5 · last ${s.v}` : 'not started';
+  $('#dCount').textContent = s ? `settled ${s.S.length} / ${D_V.length} · last ${s.v}` : 'not started';
   const log = $('#dLog');
   if (log) {
     log.style.display = dAt ? 'block' : 'none';
@@ -689,17 +406,18 @@ function dBind() {
 
 /* ---------------- FLOYD ---------------- */
 
-const F_V = ['A', 'B', 'C', 'D'];
-const F_D0 = [[0, 3, 10, Infinity], [Infinity, 0, 2, Infinity], [Infinity, Infinity, 0, 1], [4, 6, Infinity, 0]];
-const F_P0 = [['–', 'A', 'A', '–'], ['–', '–', 'B', '–'], ['–', '–', '–', 'C'], ['D', 'D', '–', '–']];
+const FW = W.floyd || {};
+const F_V = FW.vertices || [];
+const F_D0 = (FW.d0 || []).map(function (r) { return r.map(function (x) { return x === null ? Infinity : x; }); });
+const F_P0 = FW.p0 || [];
 let fSteps = [], fAt = 0;
 
 function fBuild() {
   let D = F_D0.map(r => r.slice()), P = F_P0.map(r => r.slice());
   const steps = [{ k: 'init', D: D.map(r => r.slice()), P: P.map(r => r.slice()), changed: [] }];
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < F_V.length; k++) {
     const changed = [];
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    for (let i = 0; i < F_V.length; i++) for (let j = 0; j < F_V.length; j++) {
       if (i === k || j === k) continue;
       const alt = D[i][k] + D[k][j];
       if (alt < D[i][j]) { D[i][j] = alt; P[i][j] = P[k][j]; changed.push([i, j]); }
@@ -717,9 +435,13 @@ function fRender() {
   $('#fD').innerHTML = dt(s.D);
   $('#fP').innerHTML = dt(s.P);
   $('#fCount').textContent = `pivot ${s.k}`;
-  const path = s.k === 'D'
-    ? `Final check: <b>A→D</b> = ${s.D[0][3]} via ${F_V[s.P[0][3] === '–' ? 0 : F_V.indexOf(s.P[0][3])]} · <b>B→A</b> = ${s.D[1][0]} · <b>C→A</b> = ${s.D[2][0]}`
-    : `Reading D alone gives cost; read Π backwards from the destination for the route.`;
+  const lastPivot = F_V[F_V.length - 1];
+  const path = s.k === lastPivot
+    ? 'Final: ' + (FW.checks || []).map(function (pair) {
+        return '<b>' + pair[0] + '→' + pair[1] + '</b> = ' +
+          s.D[F_V.indexOf(pair[0])][F_V.indexOf(pair[1])];
+      }).join(' · ')
+    : 'Reading D alone gives cost; read Π backwards from the destination for the route.';
   $('#fPath').innerHTML = path;
   $('#fLog').innerHTML = `<div><span style="color:var(--blue)">Pivot ${s.k}</span> ${s.changed.length ? s.changed.map(([i, j]) => `${F_V[i]}→${F_V[j]}`).join(', ') + ' updated' : 'no updates'}</div>`;
 }
@@ -732,8 +454,10 @@ function fBind() {
 
 /* ---------------- REORDER ---------------- */
 
-const R_ITEMS = ['Initialise dist[] and P[]', 'Settle the closest unsettled vertex', 'Relax its outgoing edges', 'Backtrack P to rebuild a path'];
-let rOrder = [1, 2, 3, 0];
+const RW = W.reorder || {};
+const R_ITEMS = RW.items || [];
+const R_START = (RW.start || R_ITEMS.map(function (_, i) { return i; })).slice();
+let rOrder = R_START.slice();
 
 function rRender() {
   const box = $('#rList'); if (!box) return;
@@ -757,12 +481,12 @@ function rRender() {
 }
 
 function rBind() {
-  $('#rReset')?.addEventListener('click', () => { rOrder = [1, 2, 3, 0]; rRender(); });
+  $('#rReset')?.addEventListener('click', () => { rOrder = R_START.slice(); rRender(); });
 }
 
 /* ---------------- QUIZ ---------------- */
 
-const QS_KEY = 'gt_quiz_v2';
+const QS_KEY = STORE + '_quiz_v2';
 let quizState = {};
 
 function buildQuiz() {
@@ -832,8 +556,8 @@ function bindQuiz() {
 
 /* ---------------- PROGRESS ---------------- */
 
-const DONE_KEY = 'gt_done_v2';
-const LAB_KEY = 'gt_lab_v2';
+const DONE_KEY = STORE + '_done_v2';
+const LAB_KEY = STORE + '_lab_v2';
 let doneState = {}, labState = {};
 
 function loadMeta() {
@@ -888,7 +612,7 @@ document.addEventListener('DOMContentLoaded', () => {
   buildLevels();
   kInit(); kBind();
   eRender(); eBind();
-  cRender();
+  cRender(); cBind();
   pRender(); pBind();
   dBuild(); dRender(); dBind();
   fBuild(); fRender(); fBind();

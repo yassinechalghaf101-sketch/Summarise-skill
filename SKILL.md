@@ -44,12 +44,12 @@ Mode B chrome (hero cube, ticker, journey map, sidebar) is derived from level he
 When the user says "like the cs331 page", "Souq", "that field guide", or wants the same look as a guide you built before, the styling is already a file set in `souq/`:
 
 ```bash
-python souq/build.py --init myguide      # copies body.html + app.js
-# fill myguide/body.html text and the LEVELS / QUIZ block at the top of myguide/app.js
+python souq/build.py --init myguide      # copies body.html + content.json
+# fill myguide/body.html prose and myguide/content.json (meta, levels, quiz, widgets)
 python souq/build.py myguide out.html --title "Course · Bootcamp"
 ```
 
-`head.html` is the frozen palette/type/spacing plus the widget engine. The build fails on a drifted `<head>`, duplicate ids, any external resource, leftover placeholders and JS syntax errors — so a passing build means the look matches the reference byte for byte. Read `souq/README.md` before writing content: seven rules, including one level per source chapter and the disclosure line for authored quiz distractors.
+`head.html` and `app.js` stay in the pack and are read on every build, so a widget fix reaches guides you already shipped; only `body.html` and `content.json` are copied. `build.py` fails on an edited `head.html` (record it deliberately with `--new-look`), an unfilled `{{slot}}`, duplicate ids, any external resource, remote CSS and JS syntax errors, and `souq/test_souq.py` proves the golden page still builds byte for byte. Read `souq/README.md` before writing content: seven rules, including one level per source chapter and the disclosure line for authored quiz distractors.
 
 ## Source conventions
 
